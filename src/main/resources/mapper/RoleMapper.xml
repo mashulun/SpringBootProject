@@ -68,5 +68,78 @@
                  (SELECT role_id AS has FROM admin_role WHERE admin_id = #{adminId}) AS ar ON ar.has = r.role_id
     </select>
 
+    <!-- ==================== 角色管理 ==================== -->
+
+    <select id="selectRoleCount" resultType="java.lang.Integer">
+        select count(role_id) from role
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                role_name like "%"#{keyWords}"%"
+            </if>
+        </where>
+    </select>
+
+    <select id="selectRoleListByPage" resultMap="role">
+        select role_id, role_name from role
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                role_name like "%"#{keyWords}"%"
+            </if>
+        </where>
+        order by role_id
+        limit #{page},#{rows}
+    </select>
+
+    <select id="selectRoleById" resultMap="role">
+        select role_id, role_name from role where role_id = #{roleId}
+    </select>
+
+    <insert id="insertRole"
+            parameterType="com.study.myshop.vo.AddRoleVo"
+            useGeneratedKeys="true"
+            keyProperty="role.roleId">
+        insert into role values (null, #{role.roleName})
+    </insert>
+
+    <update id="updateRoleByRoleVo" parameterType="com.study.myshop.vo.AddRoleVo">
+        update role
+        set role_name = #{roleVo.roleName}
+        where role_id = #{roleVo.roleId}
+    </update>
+
+    <delete id="deleteRoleById">
+        delete from role where role_id = #{roleId}
+    </delete>
+
+    <delete id="deleteRolePermissionByRoleId">
+        delete from role_permission where role_id = #{roleId}
+    </delete>
+
+    <delete id="deleteAdminRoleByRoleId">
+        delete from admin_role where role_id = #{roleId}
+    </delete>
+
+    <insert id="insertRolePermission">
+        insert into role_permission(role_id, permission_id) values
+        <foreach collection="roleVo.permissions" item="permissionId" separator=",">
+            (#{roleVo.roleId}, #{permissionId})
+        </foreach>
+    </insert>
+
+    <!-- rp.role_id 非空即表示该权限已被当前角色拥有，页面据此回显复选框 -->
+    <resultMap id="PermissionVo" type="com.study.myshop.vo.PermissionVo">
+        <id property="permissionId" column="permission_id"/>
+        <result property="permissionName" column="permission_name"/>
+        <result property="pid" column="pid"/>
+        <result property="has" column="has"/>
+    </resultMap>
+
+    <select id="selectPermissionVoList" resultMap="PermissionVo">
+        SELECT p.permission_id, p.permission_name, p.pid, rp.role_id AS has
+        FROM permission p
+                 LEFT JOIN role_permission rp
+                           ON rp.permission_id = p.permission_id AND rp.role_id = #{roleId}
+        ORDER BY p.permission_id
+    </select>
 
 </mapper>

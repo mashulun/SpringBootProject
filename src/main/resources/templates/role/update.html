@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LECAKE Manage The System</title>
+
+    <link th:href="@{/assets/css/bootstrap.css}" rel="stylesheet"/>
+    <link th:href="@{/assets/font-awesome/css/font-awesome.css}" rel="stylesheet"/>
+    <link th:href="@{/assets/css/style.css}" rel="stylesheet">
+    <link th:href="@{/assets/css/style-responsive.css}" rel="stylesheet"/>
+</head>
+
+<body>
+
+<section id="container">
+    <!--header start-->
+    <div th:replace="index/header::header"></div>
+    <!--header end-->
+
+    <!--sidebar start-->
+    <div th:replace="index/sidebar::sidebar"></div>
+    <!--sidebar end-->
+
+    <!--main content start-->
+    <section id="main-content">
+        <section class="wrapper">
+            <h3><i class="fa fa-angle-right"></i>角色管理</h3>
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="content-panel">
+                        <h4><i class="fa fa-angle-right"></i>修改角色</h4>
+                        <hr/>
+                        <form class="form-horizontal style-form" th:action="@{~/role/alter}" method="post">
+                            <div class="form-group">
+                                <label class="col-sm-2 col-sm-2 control-label" style="text-align: right;">
+                                    角色编号:
+                                </label>
+                                <div class="col-sm-10">
+                                    <input name="roleId" type="text" class="form-control"
+                                           th:value="${roleVo.getRoleId()}" readonly>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="col-sm-2 col-sm-2 control-label" style="text-align: right;">
+                                    角色名称:
+                                </label>
+                                <div class="col-sm-10">
+                                    <input name="roleName" type="text" class="form-control"
+                                           th:value="${roleVo.getRoleName()}" required>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="col-sm-2 col-sm-2 control-label" style="text-align: right;">权限分配:</label>
+                                <div class="col-sm-10">
+                                    <!-- has 非 null 表示当前角色已拥有该权限，复选框回显为选中 -->
+                                    <div th:each="parent:${permissionList}" th:if="${parent.getPid() == null}"
+                                         style="margin-bottom: 8px;">
+                                        <label style="font-weight: bold;">
+                                            <input name="permissions" type="checkbox" th:value="${parent.getPermissionId()}"
+                                                   th:checked="${parent.getHas()} != null">
+                                            <span th:text="${parent.getPermissionName()}"></span>
+                                        </label>
+                                        <div style="margin-left: 25px;">
+                                            <label th:each="child:${parent.getChildren()}"
+                                                   style="margin-right: 15px; display: inline-block;">
+                                                <input name="permissions" type="checkbox" th:value="${child.getPermissionId()}"
+                                                       th:checked="${child.getHas()} != null">
+                                                <span th:text="${child.getPermissionName()}"></span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="col-lg-2 col-sm-2 control-label"></label>
+                                <div class="col-lg-10" style="text-align: right;">
+                                    <p class="form-control-static">
+                                        <button type="submit" class="btn btn-primary" style="margin-right: 20px;">修改角色</button>
+                                    </p>
+                                </div>
+                            </div>
+                        </form>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+    <!-- /MAIN CONTENT -->
+</section>
+
+<script th:src="@{/assets/js/jquery.js}"></script>
+<script th:src="@{/assets/js/bootstrap.min.js}"></script>
+<script class="include" type="text/javascript" th:src="@{/assets/js/jquery.dcjqaccordion.2.7.js}"></script>
+<script th:src="@{/assets/js/jquery.scrollTo.min.js}"></script>
+<script th:src="@{/assets/js/jquery.nicescroll.js}" type="text/javascript"></script>
+<script th:src="@{/assets/js/common-scripts.js}"></script>
+
+</body>
+</html>
