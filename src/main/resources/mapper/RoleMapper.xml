@@ -12,13 +12,13 @@
 
 
     <select id="selectRolePoListByAdminId" resultMap="role">
-        SELECT r.* FROM role r
+        SELECT r.role_id, r.role_name FROM role r
         INNER JOIN admin_role ar ON ar.role_id = r.role_id
         WHERE ar.admin_id = #{adminId}
     </select>
 
     <select id="selectRoleListByOperateUrl" resultMap="role">
-        select r.*  FROM operate o
+        select r.role_id, r.role_name FROM operate o
                              INNER JOIN permission_operate po ON po.operate_id = o.operate_id
                              INNER JOIN permission p ON p.permission_id = po.permission_id
                              INNER JOIN role_permission rp ON rp.permission_id = p.permission_id
@@ -34,7 +34,7 @@
 
 
     <select id="selectRoleList" resultMap="role">
-        select * from role;
+        select role_id, role_name from role order by role_id
     </select>
 
 
@@ -62,10 +62,11 @@
 
 
     <select id="selectAdminRoleVo" resultMap="AdminRoleVo">
-        SELECT *
+        SELECT r.role_id, r.role_name, ar.has
         FROM role r
                  LEFT JOIN
                  (SELECT role_id AS has FROM admin_role WHERE admin_id = #{adminId}) AS ar ON ar.has = r.role_id
+        ORDER BY r.role_id
     </select>
 
     <!-- ==================== 角色管理 ==================== -->
@@ -74,7 +75,7 @@
         select count(role_id) from role
         <where>
             <if test="keyWords!=null and keyWords!=''">
-                role_name like "%"#{keyWords}"%"
+                role_name like CONCAT('%', #{keyWords}, '%')
             </if>
         </where>
     </select>
@@ -83,11 +84,11 @@
         select role_id, role_name from role
         <where>
             <if test="keyWords!=null and keyWords!=''">
-                role_name like "%"#{keyWords}"%"
+                role_name like CONCAT('%', #{keyWords}, '%')
             </if>
         </where>
         order by role_id
-        limit #{page},#{rows}
+        limit #{offset},#{rows}
     </select>
 
     <select id="selectRoleById" resultMap="role">
@@ -135,11 +136,23 @@
     </resultMap>
 
     <select id="selectPermissionVoList" resultMap="PermissionVo">
-        SELECT p.permission_id, p.permission_name, p.pid, rp.role_id AS has
+        SELECT p.permission_id, p.permission_name, p.pid,
+        <if test="roleId != null">
+            rp.role_id AS has
+        </if>
+        <if test="roleId == null">
+            NULL AS has
+        </if>
         FROM permission p
-                 LEFT JOIN role_permission rp
-                           ON rp.permission_id = p.permission_id AND rp.role_id = #{roleId}
+        <if test="roleId != null">
+            LEFT JOIN role_permission rp
+                      ON rp.permission_id = p.permission_id AND rp.role_id = #{roleId}
+        </if>
         ORDER BY p.permission_id
+    </select>
+
+    <select id="selectAdminCountByRoleId" resultType="java.lang.Integer">
+        select count(admin_id) from admin_role where role_id = #{roleId}
     </select>
 
 </mapper>

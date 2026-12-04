@@ -21,21 +21,35 @@
         </collection>
     </resultMap>
 
+    <!-- 列表专用映射：不查也不映射 admin_pass，避免密码_hash进入内存 -->
+    <resultMap id="adminList" type="com.study.myshop.po.AdminPO">
+        <id property="adminId" column="admin_id"/>
+        <result property="adminName" column="admin_name"/>
+        <result property="adminNickname" column="admin_nickname"/>
+        <result property="adminStatus" column="admin_status"/>
+        <collection property="roleList" ofType="com.study.myshop.po.RolePO"
+                    column="admin_id"
+                    select="com.study.myshop.repository.RoleMapper.selectRolePoListByAdminId"
+                    fetchType="lazy">
+        </collection>
+    </resultMap>
+
     <select id="getAdminByAdminName" resultMap="admin">
         select *
         from admin
         where admin_name = #{adminName} and admin_status=1;
     </select>
 
-    <select id="selectAllAdmin" resultMap="admin">
-        SELECT * FROM admin
+    <select id="selectAllAdmin" resultMap="adminList">
+        select admin_id, admin_name, admin_nickname, admin_status from admin
         <where>
             admin_status=1
             <if test="keyWords!=null and keyWords!=''">
-                and (admin_name like "%"#{keyWords}"%" or admin_nickname like "%"#{keyWords}"%")
+                and (admin_name like CONCAT('%', #{keyWords}, '%') or admin_nickname like CONCAT('%', #{keyWords}, '%'))
             </if>
         </where>
-      limit #{page},#{rows}
+        order by admin_id
+        limit #{offset},#{rows}
     </select>
 
     <update id="deleteByAdminId">
@@ -66,7 +80,7 @@
     </resultMap>
 
     <select id="selectAdminVo" resultMap="AdminVo">
-        select * from admin where admin_id=#{adminId}
+        select admin_id, admin_name, admin_nickname from admin where admin_id=#{adminId}
     </select>
 
     <update id="updateAdminByAddAdminVo" parameterType="com.study.myshop.vo.AddAdminVo">
@@ -87,7 +101,7 @@
         <where>
             admin_status=1
             <if test="keyWords!=null and keyWords!=''">
-                and (admin_name like "%"#{keyWords}"%" or admin_nickname like "%"#{keyWords}"%")
+                and (admin_name like CONCAT('%', #{keyWords}, '%') or admin_nickname like CONCAT('%', #{keyWords}, '%'))
             </if>
         </where>
     </select>

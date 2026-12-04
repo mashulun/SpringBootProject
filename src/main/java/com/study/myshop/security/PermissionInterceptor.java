@@ -10,7 +10,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -29,6 +33,13 @@ public class PermissionInterceptor implements FilterInvocationSecurityMetadataSo
     private RoleMapper roleMapper;
 
     /**
+     * 明确的公共URL白名单：只对这些URL保留"登录即可访问"规则。
+     * 不在白名单且未注册权限的URL一律拒绝，防止新增接口静默放行。
+     */
+    private static final Set<String> PUBLIC_URLS = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList("/", "/index", "/admin/doLogin", "/admin/logout", "/error")));
+
+    /**
      * 获取权限
      *
      * @param o Object
@@ -37,29 +48,30 @@ public class PermissionInterceptor implements FilterInvocationSecurityMetadataSo
      */
     @Override
     public Collection<ConfigAttribute> getAttributes(Object o) throws IllegalArgumentException {
-        //获取当前访问的url
-        String requestUrl = ((FilterInvocation) o).getRequestUrl();
-        //当前路径,查询但当前角色有无权限
-        List<RolePO> roleList = roleMapper.selectRoleListByOperateUrl(requestUrl);
-        if (!CollectionUtils.isEmpty(roleList)) {
-          /***  String[] grantArray = new String[roleList.size()];
-            roleList.stream().forEach(rolePO -> {
-                // 获取 rolePO 中的授权信息，假设授权信息存储在某个属性中，比如 roleName
-                String roleName = rolePO.getRoleName();
-
-                // 将授权信息放入 grantArray 数组
-                int index = roleList.indexOf(rolePO);
-                grantArray[index] = roleName;
-            });
-            */
-            Set<String> uniqueRoles = new LinkedHashSet<>();
-            roleList.forEach(role -> uniqueRoles.add(role.getRoleName()));
-            String[] grantArray = uniqueRoles.toArray(new String[0]);
-            return SecurityConfig.createList(grantArray);
-        } else {
-            //查不到
+        // 只使用请求路径做权限匹配，去掉 query string 和 contextPath。
+        // FilterInvocation.getRequestUrl() 会返回 /role/admin?page=2，
+        // 而数据库 operate.operate_url 只登记 /role/admin，带查询参数会查不到权限。
+        FilterInvocation invocation = (FilterInvocation) o;
+        HttpServletRequest request = invocation.getRequest();
+        String requestUrl = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        if (contextPath != null && !contextPath.isEmpty()
+                && requestUrl.startsWith(contextPath)) {
+            requestUrl = requestUrl.substring(contextPath.length());
+        }
+        // 白名单URL：登录即可访问
+        if (PUBLIC_URLS.contains(requestUrl)) {
             return SecurityConfig.createList("ROLE_LOGIN");
         }
+        // 查询该URL允许的角色
+        List<RolePO> roleList = roleMapper.selectRoleListByOperateUrl(requestUrl);
+        if (!CollectionUtils.isEmpty(roleList)) {
+            Set<String> uniqueRoles = new LinkedHashSet<>();
+            roleList.forEach(role -> uniqueRoles.add(role.getRoleName()));
+            return SecurityConfig.createList(uniqueRoles.toArray(new String[0]));
+        }
+        // 未注册权限的URL一律拒绝，不再默认对登录用户放行
+        return SecurityConfig.createList("ROLE_DENY");
     }
 
     /**

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  递归权限树：nodes 为当前层节点，mode 取 add/update
+  update 模式下根据 has 回显勾选状态
+-->
+<div th:fragment="tree(nodes, mode)">
+    <div th:each="node:${nodes}" style="margin-bottom: 6px;">
+        <label>
+            <input name="permissions" type="checkbox" th:value="${node.getPermissionId()}"
+                   th:checked="${mode == 'update' and node.getHas() != null}">
+            <span th:text="${node.getPermissionName()}"
+                  th:style="${not #lists.isEmpty(node.getChildren())} ? 'font-weight:bold;' : ''"></span>
+        </label>
+        <div th:if="${not #lists.isEmpty(node.getChildren())}"
+             style="margin-left: 25px;"
+             th:replace="~{role/permission-tree :: tree(${node.getChildren()}, ${mode})}"></div>
+    </div>
+</div>
+
+<!-- 父子权限联动：勾选父级自动勾选子级，勾选子级自动补勾父级，取消父级取消子级 -->
+<script th:fragment="script" type="text/javascript">
+    $(function () {
+        $('input[name="permissions"]').on('change', function () {
+            var $box = $(this);
+            var $node = $box.closest('div');
+            var $children = $node.children('div').find('input[name="permissions"]');
+            if ($box.is(':checked')) {
+                $children.prop('checked', true);
+                var $parentNode = $node.parent().closest('div');
+                if ($parentNode.length) {
+                    $parentNode.children('label').first().find('input[name="permissions"]').prop('checked', true);
+                }
+            } else {
+                $children.prop('checked', false);
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

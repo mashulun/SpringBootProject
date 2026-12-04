@@ -4,23 +4,22 @@ import com.study.myshop.po.AdminPO;
 import com.study.myshop.repository.AdminMapper;
 import com.study.myshop.repository.RoleMapper;
 import com.study.myshop.service.IAdminService;
+import com.study.myshop.util.PageUtil;
 import com.study.myshop.vo.AddAdminVo;
 import com.study.myshop.vo.AdminVo;
+import com.study.myshop.vo.PageResult;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * @author msl
  * @version 1.0
  * @create 2023-09-27 10:27
  */
-
 @Service
 public class AdminServiceImpl implements IAdminService {
 
@@ -30,48 +29,43 @@ public class AdminServiceImpl implements IAdminService {
     @Resource
     private RoleMapper roleMapper;
 
+    /**
+     * 每页条数，来自配置 myshop.page.size，默认 3
+     */
+    @Value("${myshop.page.size:3}")
+    private int pageSize;
+
     /***
-     * 获取员工的数据数量- 支持keyWords
-     * @param keyWords 检索关键字
-     * @return 数量
+     * 获取员工的数据数量-支持keyWords
      */
     @Override
     public Integer getAdminCount(String keyWords) {
-        return  adminMapper.selectAdminCount(keyWords);
+        return adminMapper.selectAdminCount(keyWords);
     }
 
     /***
-     * 获取用户列表
-     * @param keyWords 关键字
-     * @return list
+     * 获取员工列表。SQL已排除密码列，无需再在内存中清空密码
      */
     @Override
-    public List<AdminPO> getAdminList(String keyWords,Integer page,Integer rows) {
-        List<AdminPO> list = adminMapper.selectAllAdmin(keyWords,page,rows);
-        if (!CollectionUtils.isEmpty(list)) {
-            list.forEach(admin -> admin.setAdminPass(null));
-        }
-        return list;
+    public List<AdminPO> getAdminList(String keyWords, Integer offset, Integer rows) {
+        return adminMapper.selectAllAdmin(keyWords, offset, rows);
     }
 
     /**
-     * @param id 用户id
-     * @return Boolean
+     * 软删除员工并清理其角色关联
      */
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Boolean removeAdminByAdminId(Integer id) {
-        boolean deleteByAdminId = adminMapper.deleteByAdminId(id);
-        if (deleteByAdminId) {
-            deleteByAdminId = roleMapper.deleteRoleByAdminId(id);
+        boolean deleted = adminMapper.deleteByAdminId(id);
+        if (deleted) {
+            deleted = roleMapper.deleteRoleByAdminId(id);
         }
-        return deleteByAdminId;
+        return deleted;
     }
 
-    /**
-     * 添加用户信息(增加权限)
-     *
-     * @param adminVo adminVo
+    /***
+     * 新增员工及角色关联
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -83,68 +77,40 @@ public class AdminServiceImpl implements IAdminService {
     }
 
     /****
-     * 获取用户信息
-     * @param adminId 用户id
-     * @return AdminVo
+     * 获取员工信息
      */
     @Override
     public AdminVo getAdmin(Integer adminId) {
         return adminMapper.selectAdminVo(adminId);
     }
 
-    /**
-     * @param adminVo adminVo
+    /***
+     * 修改员工信息和角色信息。
+     * 注意：无论是否勾选角色，都要先删除旧关联，否则"取消全部角色"不会生效。
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putAdminByAdminVo(AddAdminVo adminVo) {
-        boolean b = adminMapper.updateAdminByAddAdminVo(adminVo);
-        if (b){
-            if ((adminVo.getRoles() != null && adminVo.getRoles().length > 0)) {
-                adminMapper.deleteAdminRoleByAdminId(adminVo.getAdminId());
+        boolean updated = adminMapper.updateAdminByAddAdminVo(adminVo);
+        if (updated) {
+            adminMapper.deleteAdminRoleByAdminId(adminVo.getAdminId());
+            if (adminVo.getRoles() != null && adminVo.getRoles().length > 0) {
                 adminMapper.insertAdminRoleAddByAddAdmin(adminVo);
             }
         }
     }
 
     /***
-     * 获取分页数据(包含列表、当前页、总页数)
-     * 将分页计算逻辑从Controller移至Service层
-     * @param keyWords 检索关键字
-     * @param page 当前页码
-     * @return 分页结果Map
+     * 获取员工分页数据
      */
     @Override
-    public Map<String, Object> getAdminPageData(String keyWords, Integer page) {
-        // 页数校验
-        if (page == null || page < 1) {
-            page = 1;
-        }
-        // 每页条数
-        int pageSize = 3;
-        // 查询总数
+    public PageResult<AdminPO> getAdminPageData(String keyWords, Integer page) {
         int count = adminMapper.selectAdminCount(keyWords);
-        // 计算总页数，防止count为0时除零
-        int allPage = (count == 0) ? 1 : (count / pageSize + (count % pageSize > 0 ? 1 : 0));
-        // 防止page超过总页数或低于1
-        if (page > allPage) {
-            page = allPage;
-        }
-        if (page < 1) {
-            page = 1;
-        }
-        // 计算起始位置并查询列表
-        int start = (page - 1) * pageSize;
-        List<AdminPO> adminList = adminMapper.selectAllAdmin(keyWords, start, pageSize);
-        if (!CollectionUtils.isEmpty(adminList)) {
-            adminList.forEach(admin -> admin.setAdminPass(null));
-        }
-        // 组装返回结果
-        Map<String, Object> result = new HashMap<>();
-        result.put("adminList", adminList);
-        result.put("page", page);
-        result.put("allPage", allPage);
-        result.put("keyWords", keyWords);
-        return result;
+        int allPage = PageUtil.getAllPage(count, pageSize);
+        int current = PageUtil.normalizePage(page, allPage);
+        int offset = PageUtil.getOffset(current, pageSize);
+
+        List<AdminPO> adminList = adminMapper.selectAllAdmin(keyWords, offset, pageSize);
+        return new PageResult<>(adminList, current, allPage, pageSize, keyWords);
     }
 }

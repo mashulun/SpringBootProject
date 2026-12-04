@@ -5,19 +5,23 @@ import com.study.myshop.repository.RoleMapper;
 import com.study.myshop.service.impl.RoleServiceImpl;
 import com.study.myshop.vo.AddRoleVo;
 import com.study.myshop.vo.AdminRoleVo;
+import com.study.myshop.vo.PageResult;
 import com.study.myshop.vo.PermissionVo;
 import com.study.myshop.vo.RoleVo;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
@@ -36,15 +40,16 @@ public class RoleServiceTest {
     @InjectMocks
     private RoleServiceImpl roleService;
 
+    @Before
+    public void setUp() {
+        ReflectionTestUtils.setField(roleService, "pageSize", 3);
+    }
+
     @Test
     public void getRoleList_shouldReturnAllRoles() {
-        RolePO role1 = new RolePO();
-        RolePO role2 = new RolePO();
-        when(roleMapper.selectRoleList()).thenReturn(Arrays.asList(role1, role2));
+        when(roleMapper.selectRoleList()).thenReturn(Arrays.asList(new RolePO(), new RolePO()));
 
-        List<RolePO> result = roleService.getRoleList();
-
-        assertEquals(2, result.size());
+        assertEquals(2, roleService.getRoleList().size());
         verify(roleMapper).selectRoleList();
     }
 
@@ -52,9 +57,7 @@ public class RoleServiceTest {
     public void getRoleList_whenEmpty_shouldReturnEmptyList() {
         when(roleMapper.selectRoleList()).thenReturn(Collections.emptyList());
 
-        List<RolePO> result = roleService.getRoleList();
-
-        assertTrue(result.isEmpty());
+        assertTrue(roleService.getRoleList().isEmpty());
     }
 
     @Test
@@ -62,9 +65,7 @@ public class RoleServiceTest {
         AdminRoleVo vo = new AdminRoleVo();
         when(roleMapper.selectAdminRoleVo(1)).thenReturn(Arrays.asList(vo));
 
-        List<AdminRoleVo> result = roleService.getAdminRole(1);
-
-        assertEquals(1, result.size());
+        assertEquals(1, roleService.getAdminRole(1).size());
         verify(roleMapper).selectAdminRoleVo(1);
     }
 
@@ -72,9 +73,7 @@ public class RoleServiceTest {
     public void getAdminRole_whenAdminHasNoRoles_shouldReturnEmpty() {
         when(roleMapper.selectAdminRoleVo(999)).thenReturn(Collections.emptyList());
 
-        List<AdminRoleVo> result = roleService.getAdminRole(999);
-
-        assertTrue(result.isEmpty());
+        assertTrue(roleService.getAdminRole(999).isEmpty());
     }
 
     @Test
@@ -82,12 +81,13 @@ public class RoleServiceTest {
         when(roleMapper.selectRoleCount("经理")).thenReturn(7);
         when(roleMapper.selectRoleListByPage("经理", 3, 3)).thenReturn(Arrays.asList(new RolePO(), new RolePO()));
 
-        Map<String, Object> result = roleService.getRolePageData("经理", 2);
+        PageResult<RolePO> result = roleService.getRolePageData("经理", 2);
 
-        assertEquals(2, result.get("page"));
-        assertEquals(3, result.get("allPage"));
-        assertEquals("经理", result.get("keyWords"));
-        assertEquals(2, ((List<?>) result.get("roleList")).size());
+        assertEquals(2, result.getPage());
+        assertEquals(3, result.getAllPage());
+        assertEquals(3, result.getPageSize());
+        assertEquals("经理", result.getKeyWords());
+        assertEquals(2, result.getList().size());
         verify(roleMapper).selectRoleListByPage("经理", 3, 3);
     }
 
@@ -96,18 +96,18 @@ public class RoleServiceTest {
         when(roleMapper.selectRoleCount(null)).thenReturn(2);
         when(roleMapper.selectRoleListByPage(null, 0, 3)).thenReturn(Collections.singletonList(new RolePO()));
 
-        Map<String, Object> result = roleService.getRolePageData(null, 99);
+        PageResult<RolePO> result = roleService.getRolePageData(null, 99);
 
-        assertEquals(1, result.get("page"));
-        assertEquals(1, result.get("allPage"));
+        assertEquals(1, result.getPage());
+        assertEquals(1, result.getAllPage());
         verify(roleMapper).selectRoleListByPage(null, 0, 3);
     }
 
     @Test
     public void getRole_shouldBuildPermissionTreeWithCheckedFlag() {
         RolePO role = new RolePO(5, "测试角色");
-        PermissionVo parent = new PermissionVo(1, "人事管理", null, 1, new java.util.ArrayList<>());
-        PermissionVo child = new PermissionVo(7, "员工管理", 1, null, new java.util.ArrayList<>());
+        PermissionVo parent = new PermissionVo(1, "人事管理", null, 1, new ArrayList<>());
+        PermissionVo child = new PermissionVo(7, "员工管理", 1, null, new ArrayList<>());
         when(roleMapper.selectRoleById(5)).thenReturn(role);
         when(roleMapper.selectPermissionVoList(5)).thenReturn(Arrays.asList(parent, child));
 
@@ -121,8 +121,11 @@ public class RoleServiceTest {
     }
 
     @Test
-    public void addRoleInfo_shouldInsertRoleAndThenPermissions() {
-        AddRoleVo roleVo = new AddRoleVo(null, "新角色", new Integer[]{1, 7});
+    public void addRoleInfo_shouldNormalizeParentPermissionAndInsert() {
+        AddRoleVo roleVo = new AddRoleVo(null, "新角色", new Integer[]{7});
+        PermissionVo parent = new PermissionVo(1, "人事管理", null, null, new ArrayList<>());
+        PermissionVo child = new PermissionVo(7, "员工管理", 1, null, new ArrayList<>());
+        when(roleMapper.selectPermissionVoList(null)).thenReturn(Arrays.asList(parent, child));
         doAnswer(invocation -> {
             AddRoleVo argument = invocation.getArgument(0);
             argument.setRoleId(10);
@@ -131,16 +134,19 @@ public class RoleServiceTest {
 
         roleService.addRoleInfo(roleVo);
 
+        ArgumentCaptor<AddRoleVo> captor = ArgumentCaptor.forClass(AddRoleVo.class);
         InOrder inOrder = inOrder(roleMapper);
         inOrder.verify(roleMapper).insertRole(roleVo);
-        inOrder.verify(roleMapper).insertRolePermission(roleVo);
+        inOrder.verify(roleMapper).insertRolePermission(captor.capture());
         assertEquals(Integer.valueOf(10), roleVo.getRoleId());
+        assertArrayEquals(new Integer[]{7, 1}, captor.getValue().getPermissions());
     }
 
     @Test
     public void putRoleByRoleVo_shouldReplacePermissions() {
         AddRoleVo roleVo = new AddRoleVo(5, "改名角色", new Integer[]{7});
         when(roleMapper.updateRoleByRoleVo(roleVo)).thenReturn(true);
+        when(roleMapper.selectPermissionVoList(null)).thenReturn(Collections.emptyList());
 
         roleService.putRoleByRoleVo(roleVo);
 
@@ -152,14 +158,39 @@ public class RoleServiceTest {
 
     @Test
     public void removeRoleByRoleId_shouldDeleteAssociationsBeforeRole() {
+        when(roleMapper.selectAdminCountByRoleId(5)).thenReturn(0);
         when(roleMapper.deleteRoleById(5)).thenReturn(true);
 
-        Boolean result = roleService.removeRoleByRoleId(5);
+        assertTrue(roleService.removeRoleByRoleId(5));
 
-        assertTrue(result);
         InOrder inOrder = inOrder(roleMapper);
+        inOrder.verify(roleMapper).selectAdminCountByRoleId(5);
         inOrder.verify(roleMapper).deleteAdminRoleByRoleId(5);
         inOrder.verify(roleMapper).deleteRolePermissionByRoleId(5);
         inOrder.verify(roleMapper).deleteRoleById(5);
+    }
+
+    @Test
+    public void removeRoleByRoleId_whenBuiltinRole_shouldThrow() {
+        try {
+            roleService.removeRoleByRoleId(1);
+            fail("内置角色应禁止删除");
+        } catch (IllegalStateException e) {
+            assertEquals("系统内置角色不允许删除", e.getMessage());
+        }
+        verify(roleMapper, never()).deleteRoleById(anyInt());
+    }
+
+    @Test
+    public void removeRoleByRoleId_whenRoleHasAdmins_shouldThrow() {
+        when(roleMapper.selectAdminCountByRoleId(5)).thenReturn(2);
+
+        try {
+            roleService.removeRoleByRoleId(5);
+            fail("仍有员工关联的角色应禁止删除");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage().contains("仍有 2 名员工"));
+        }
+        verify(roleMapper, never()).deleteRoleById(anyInt());
     }
 }

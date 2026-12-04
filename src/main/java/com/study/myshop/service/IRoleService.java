@@ -3,11 +3,10 @@ package com.study.myshop.service;
 import com.study.myshop.po.RolePO;
 import com.study.myshop.vo.AddRoleVo;
 import com.study.myshop.vo.AdminRoleVo;
+import com.study.myshop.vo.PageResult;
 import com.study.myshop.vo.RoleVo;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * @author msl
@@ -33,9 +32,9 @@ public interface IRoleService {
      * 获取角色分页数据（列表、当前页、总页数、关键字）
      * @param keyWords 检索关键字
      * @param page 当前页码
-     * @return 分页结果Map
+     * @return 分页结果
      */
-    Map<String, Object> getRolePageData(String keyWords, Integer page);
+    PageResult<RolePO> getRolePageData(String keyWords, Integer page);
 
     /***
      * 获取角色信息以及全部权限树（含当前角色的选中状态）
@@ -49,14 +48,12 @@ public interface IRoleService {
      * 新增角色并分配权限
      * @param roleVo 角色表单数据
      */
-    @Transactional(rollbackFor = Exception.class)
     void addRoleInfo(AddRoleVo roleVo);
 
     /***
      * 修改角色名称并重新分配权限
      * @param roleVo 角色表单数据
      */
-    @Transactional(rollbackFor = Exception.class)
     void putRoleByRoleVo(AddRoleVo roleVo);
 
     /***
@@ -64,6 +61,5 @@ public interface IRoleService {
      * @param roleId 角色编号
      * @return 是否删除成功
      */
-    @Transactional(rollbackFor = Exception.class)
     Boolean removeRoleByRoleId(Integer roleId);
 }

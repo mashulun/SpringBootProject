@@ -3,19 +3,25 @@ package com.study.myshop.service.impl;
 import com.study.myshop.po.RolePO;
 import com.study.myshop.repository.RoleMapper;
 import com.study.myshop.service.IRoleService;
+import com.study.myshop.util.PageUtil;
 import com.study.myshop.vo.AddRoleVo;
 import com.study.myshop.vo.AdminRoleVo;
+import com.study.myshop.vo.PageResult;
 import com.study.myshop.vo.PermissionVo;
 import com.study.myshop.vo.RoleVo;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * @author msl
@@ -25,12 +31,19 @@ import java.util.Map;
 @Service
 public class RoleServiceImpl implements IRoleService {
 
+    /**
+     * 系统内置角色编号，禁止删除
+     */
+    private static final int BUILTIN_ADMIN_ROLE_ID = 1;
+
     @Resource
     private RoleMapper roleMapper;
 
+    @Value("${myshop.page.size:3}")
+    private int pageSize;
+
     /***
-     * 获取所有的角色列表（提供给员工管理页面使用）
-     * @return RoleList
+     * 获取所有角色列表（员工管理页面使用）
      */
     @Override
     public List<RolePO> getRoleList() {
@@ -38,57 +51,33 @@ public class RoleServiceImpl implements IRoleService {
     }
 
     /***
-     *  获取用户角色信息（提供给员工修改页面使用）
-     * @param adminId 用户id
-     * @return AdminRoleVo
+     * 获取员工角色信息（员工修改页面使用）
      */
     @Override
-    public  List<AdminRoleVo> getAdminRole(Integer adminId) {
+    public List<AdminRoleVo> getAdminRole(Integer adminId) {
         return roleMapper.selectAdminRoleVo(adminId);
     }
 
     /***
-     * 获取角色分页数据，分页计算逻辑与员工管理保持一致
-     * @param keyWords 检索关键字
-     * @param page 当前页码
-     * @return 分页结果Map，包含 roleList/page/allPage/keyWords
+     * 获取角色分页数据
      */
     @Override
-    public Map<String, Object> getRolePageData(String keyWords, Integer page) {
-        // 页码校验：null、0、负数都按第一页处理
-        if (page == null || page < 1) {
-            page = 1;
-        }
-        // 每页条数，与员工管理一致
-        int pageSize = 3;
-        // 总记录数
+    public PageResult<RolePO> getRolePageData(String keyWords, Integer page) {
         int count = roleMapper.selectRoleCount(keyWords);
-        // 总页数，count 为 0 时也要保证至少 1 页
-        int allPage = (count == 0) ? 1 : (count / pageSize + (count % pageSize > 0 ? 1 : 0));
-        // 防止页码越界
-        if (page > allPage) {
-            page = allPage;
-        }
-        int start = (page - 1) * pageSize;
-        List<RolePO> roleList = roleMapper.selectRoleListByPage(keyWords, start, pageSize);
+        int allPage = PageUtil.getAllPage(count, pageSize);
+        int current = PageUtil.normalizePage(page, allPage);
+        int offset = PageUtil.getOffset(current, pageSize);
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("roleList", roleList);
-        result.put("page", page);
-        result.put("allPage", allPage);
-        result.put("keyWords", keyWords);
-        return result;
+        List<RolePO> roleList = roleMapper.selectRoleListByPage(keyWords, offset, pageSize);
+        return new PageResult<>(roleList, current, allPage, pageSize, keyWords);
     }
 
     /***
-     * 获取角色详情和权限树
-     * @param roleId 角色编号，新增页面传 null
-     * @return RoleVo
+     * 获取角色详情和权限树。roleId 为 null 时返回全部未选中的权限树
      */
     @Override
     public RoleVo getRole(Integer roleId) {
         RoleVo roleVo = new RoleVo();
-        // 新增角色时没有角色信息，只需要一份全部未选中的权限树
         if (roleId != null) {
             RolePO rolePO = roleMapper.selectRoleById(roleId);
             if (rolePO != null) {
@@ -96,22 +85,19 @@ public class RoleServiceImpl implements IRoleService {
                 roleVo.setRoleName(rolePO.getRoleName());
             }
         }
-        // 查询全部权限 + 当前角色的拥有标记，再组装成父子层级
         List<PermissionVo> permissionList = roleMapper.selectPermissionVoList(roleId);
         roleVo.setPermissionList(buildPermissionTree(permissionList));
         return roleVo;
     }
 
     /***
-     * 把 permission 表的扁平结果按 pid 组装成权限树
-     * 顶级权限 pid 为 null，子权限挂到对应父权限的 children 上
+     * 把扁平权限结果按 pid 组装成权限树，支持任意层级
      */
     private List<PermissionVo> buildPermissionTree(List<PermissionVo> permissionList) {
         List<PermissionVo> tree = new ArrayList<>();
         if (CollectionUtils.isEmpty(permissionList)) {
             return tree;
         }
-        // 先建立 id -> 节点 的索引，O(n) 完成父子挂载
         Map<Integer, PermissionVo> index = new HashMap<>();
         for (PermissionVo permission : permissionList) {
             permission.setChildren(new ArrayList<>());
@@ -120,7 +106,6 @@ public class RoleServiceImpl implements IRoleService {
         for (PermissionVo permission : permissionList) {
             PermissionVo parent = permission.getPid() == null ? null : index.get(permission.getPid());
             if (parent == null) {
-                // 顶级权限（或父节点数据异常）作为根节点
                 tree.add(permission);
             } else {
                 parent.getChildren().add(permission);
@@ -130,13 +115,36 @@ public class RoleServiceImpl implements IRoleService {
     }
 
     /***
-     * 新增角色并写入选中的角色-权限关联
-     * @param roleVo 角色表单数据
+     * 规范化权限选择：勾选子权限时自动补上父权限，保证菜单与URL权限一致
+     */
+    private Integer[] normalizePermissions(Integer[] permissions) {
+        if (permissions == null || permissions.length == 0) {
+            return permissions;
+        }
+        Set<Integer> ids = new LinkedHashSet<>(Arrays.asList(permissions));
+        List<PermissionVo> allPermissions = roleMapper.selectPermissionVoList(null);
+        if (!CollectionUtils.isEmpty(allPermissions)) {
+            Map<Integer, Integer> parentMap = new HashMap<>();
+            for (PermissionVo permission : allPermissions) {
+                parentMap.put(permission.getPermissionId(), permission.getPid());
+            }
+            for (Integer permissionId : new ArrayList<>(ids)) {
+                Integer parentId = parentMap.get(permissionId);
+                if (parentId != null) {
+                    ids.add(parentId);
+                }
+            }
+        }
+        return ids.toArray(new Integer[0]);
+    }
+
+    /***
+     * 新增角色并写入权限关联
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void addRoleInfo(AddRoleVo roleVo) {
-        // insertRole 使用 useGeneratedKeys 把自增 roleId 回填到 roleVo
+        roleVo.setPermissions(normalizePermissions(roleVo.getPermissions()));
         roleMapper.insertRole(roleVo);
         if (roleVo.getRoleId() != null
                 && roleVo.getPermissions() != null
@@ -146,16 +154,15 @@ public class RoleServiceImpl implements IRoleService {
     }
 
     /***
-     * 修改角色名称和权限：先删旧权限，再按勾选写入新权限
-     * @param roleVo 角色表单数据
+     * 修改角色名称并重新分配权限
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putRoleByRoleVo(AddRoleVo roleVo) {
         Boolean updated = roleMapper.updateRoleByRoleVo(roleVo);
         if (updated != null && updated) {
-            // 即使一个权限都没勾选，也要清空旧权限
             roleMapper.deleteRolePermissionByRoleId(roleVo.getRoleId());
+            roleVo.setPermissions(normalizePermissions(roleVo.getPermissions()));
             if (roleVo.getPermissions() != null && roleVo.getPermissions().length > 0) {
                 roleMapper.insertRolePermission(roleVo);
             }
@@ -163,14 +170,22 @@ public class RoleServiceImpl implements IRoleService {
     }
 
     /***
-     * 删除角色：role 被 admin_role 和 role_permission 外键引用，
-     * 必须按 子表 -> 父表 的顺序清理
-     * @param roleId 角色编号
-     * @return 是否删除成功
+     * 删除角色。内置角色和仍被员工使用的角色禁止删除
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean removeRoleByRoleId(Integer roleId) {
+        if (roleId == null) {
+            return false;
+        }
+        if (roleId == BUILTIN_ADMIN_ROLE_ID) {
+            throw new IllegalStateException("系统内置角色不允许删除");
+        }
+        Integer adminCount = roleMapper.selectAdminCountByRoleId(roleId);
+        if (adminCount != null && adminCount > 0) {
+            throw new IllegalStateException("该角色下仍有 " + adminCount + " 名员工，请先调整员工角色");
+        }
+        // 正常情况下 adminCount 为 0，这里保留清理语句防止并发分配带来的脏数据
         roleMapper.deleteAdminRoleByRoleId(roleId);
         roleMapper.deleteRolePermissionByRoleId(roleId);
         return roleMapper.deleteRoleById(roleId);

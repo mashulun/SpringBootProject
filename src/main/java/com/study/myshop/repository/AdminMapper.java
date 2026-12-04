@@ -28,12 +28,14 @@ public interface AdminMapper {
 
     /***
      * 查询所有的员工列表
-      * @param keyWords 检索关键字
-     * @param page 页数
-     * @param rows 行数
+     * @param keyWords 检索关键字
+     * @param offset limit 起始行
+     * @param rows 每页行数
      * @return 员工列表
      */
-    List<AdminPO> selectAllAdmin(@Param("keyWords") String keyWords,@Param("page")Integer page,@Param("rows") Integer rows);
+    List<AdminPO> selectAllAdmin(@Param("keyWords") String keyWords,
+                                 @Param("offset") Integer offset,
+                                 @Param("rows") Integer rows);
 
     /***
      * 按照ID删除用户:状态:1 在用 0:删除
@@ -56,14 +58,14 @@ public interface AdminMapper {
     void insertAdminRoleAddByAddAdmin(@Param("addAdminVo")AddAdminVo addAdminVo);
 
     /***
-     * 查询用火信息
+     * 查询员工信息
      * @param adminId 用户id
      * @return AdminVo
      */
     AdminVo selectAdminVo(@Param("adminId")Integer adminId);
 
     /***
-     *  跟新用户信息
+     *  更新用户信息
      * @param addAdminVo addAdminVo
      * @return boolean
      */

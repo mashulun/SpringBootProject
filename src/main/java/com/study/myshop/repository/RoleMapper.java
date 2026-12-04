@@ -49,9 +49,9 @@ public interface RoleMapper {
     List<RolePO> selectRoleList();
 
     /***
-     * 按照用户id获取所有角色身份与单前圆滚滚拥有的角色
+     * 按照用户id获取所有角色身份与当前员工拥有的角色
      * @param adminId 用户id
-     * @return  所有身份列表以及当前员工拥有的角色
+     * @return 所有身份列表以及当前员工拥有的角色
      */
     List<AdminRoleVo> selectAdminRoleVo(@Param("adminId") Integer adminId);
 
@@ -65,12 +65,12 @@ public interface RoleMapper {
     /***
      * 分页查询角色列表-支持keyWords
      * @param keyWords 角色名称关键字
-     * @param page 起始行
+     * @param offset limit 起始行
      * @param rows 每页行数
      * @return 角色列表
      */
     List<RolePO> selectRoleListByPage(@Param("keyWords") String keyWords,
-                                      @Param("page") Integer page,
+                                      @Param("offset") Integer offset,
                                       @Param("rows") Integer rows);
 
     /***
@@ -125,5 +125,12 @@ public interface RoleMapper {
      * @return 权限列表（含 has 标记）
      */
     List<PermissionVo> selectPermissionVoList(@Param("roleId") Integer roleId);
+
+    /***
+     * 统计仍拥有该角色的员工数量，用于删除前保护
+     * @param roleId 角色编号
+     * @return 员工数量
+     */
+    Integer selectAdminCountByRoleId(@Param("roleId") Integer roleId);
 
 }

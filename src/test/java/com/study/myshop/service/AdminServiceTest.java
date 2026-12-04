@@ -6,6 +6,7 @@ import com.study.myshop.repository.RoleMapper;
 import com.study.myshop.service.impl.AdminServiceImpl;
 import com.study.myshop.vo.AddAdminVo;
 import com.study.myshop.vo.AdminVo;
+import com.study.myshop.vo.PageResult;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -16,7 +17,6 @@ import org.mockito.junit.MockitoJUnitRunner;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
@@ -42,10 +42,11 @@ public class AdminServiceTest {
 
     @Before
     public void setUp() {
+        // pageSize 由 @Value 注入，Mockito 下为默认值 0，手工设置为 3
+        org.springframework.test.util.ReflectionTestUtils.setField(adminService, "pageSize", 3);
         mockAdmin = AdminPO.builder()
                 .adminId(1)
                 .adminName("testUser")
-                .adminPass("encoded_password")
                 .adminNickname("测试用户")
                 .adminStatus(1)
                 .build();
@@ -71,23 +72,21 @@ public class AdminServiceTest {
     }
 
     @Test
-    public void getAdminList_shouldClearPassword() {
-        List<AdminPO> admins = Arrays.asList(mockAdmin);
+    public void getAdminList_shouldReturnMapperList() {
+        List<AdminPO> admins = Collections.singletonList(mockAdmin);
         when(adminMapper.selectAllAdmin("test", 0, 3)).thenReturn(admins);
 
         List<AdminPO> result = adminService.getAdminList("test", 0, 3);
 
         assertEquals(1, result.size());
-        assertNull("密码应在返回前被清除", result.get(0).getAdminPass());
+        assertSame(admins, result);
     }
 
     @Test
     public void getAdminList_withEmptyResult_shouldReturnEmptyList() {
         when(adminMapper.selectAllAdmin("xxx", 0, 3)).thenReturn(Collections.emptyList());
 
-        List<AdminPO> result = adminService.getAdminList("xxx", 0, 3);
-
-        assertTrue(result.isEmpty());
+        assertTrue(adminService.getAdminList("xxx", 0, 3).isEmpty());
     }
 
     @Test
@@ -106,17 +105,13 @@ public class AdminServiceTest {
     public void removeAdminByAdminId_whenAdminDeleteFails_shouldNotDeleteRole() {
         when(adminMapper.deleteByAdminId(1)).thenReturn(false);
 
-        Boolean result = adminService.removeAdminByAdminId(1);
-
-        assertFalse(result);
+        assertFalse(adminService.removeAdminByAdminId(1));
         verify(roleMapper, never()).deleteRoleByAdminId(anyInt());
     }
 
     @Test
     public void addAdminInfo_withRoles_shouldInsertAdminAndRoles() {
         AddAdminVo vo = new AddAdminVo(null, "newUser", "pass123", "新用户", new Integer[]{1, 2});
-        doNothing().when(adminMapper).insertAdminByAddAdminVo(any());
-        doNothing().when(adminMapper).insertAdminRoleAddByAddAdmin(any());
 
         adminService.addAdminInfo(vo);
 
@@ -127,7 +122,6 @@ public class AdminServiceTest {
     @Test
     public void addAdminInfo_withoutRoles_shouldOnlyInsertAdmin() {
         AddAdminVo vo = new AddAdminVo(null, "newUser", "pass123", "新用户", null);
-        doNothing().when(adminMapper).insertAdminByAddAdminVo(any());
 
         adminService.addAdminInfo(vo);
 
@@ -140,9 +134,7 @@ public class AdminServiceTest {
         AdminVo expected = new AdminVo();
         when(adminMapper.selectAdminVo(1)).thenReturn(expected);
 
-        AdminVo result = adminService.getAdmin(1);
-
-        assertSame(expected, result);
+        assertSame(expected, adminService.getAdmin(1));
         verify(adminMapper).selectAdminVo(1);
     }
 
@@ -158,18 +150,32 @@ public class AdminServiceTest {
         verify(adminMapper).insertAdminRoleAddByAddAdmin(vo);
     }
 
+    /**
+     * 回归用例：取消全部角色时必须清空 admin_role
+     */
+    @Test
+    public void putAdminByAdminVo_withoutRoles_shouldClearAllRoles() {
+        AddAdminVo vo = new AddAdminVo(1, "user", null, "昵称", null);
+        when(adminMapper.updateAdminByAddAdminVo(vo)).thenReturn(true);
+
+        adminService.putAdminByAdminVo(vo);
+
+        verify(adminMapper).deleteAdminRoleByAdminId(1);
+        verify(adminMapper, never()).insertAdminRoleAddByAddAdmin(any());
+    }
+
     @Test
     public void getAdminPageData_shouldCalculatePaginationCorrectly() {
         when(adminMapper.selectAdminCount("test")).thenReturn(10);
-        List<AdminPO> page1 = Arrays.asList(mockAdmin);
-        when(adminMapper.selectAllAdmin("test", 0, 3)).thenReturn(page1);
+        when(adminMapper.selectAllAdmin("test", 0, 3)).thenReturn(Arrays.asList(mockAdmin));
 
-        Map<String, Object> result = adminService.getAdminPageData("test", 1);
+        PageResult<AdminPO> result = adminService.getAdminPageData("test", 1);
 
-        assertEquals(1, result.get("page"));
-        assertEquals(4, result.get("allPage"));  // 10 / 3 = 3 余 1 → 4 页
-        assertEquals("test", result.get("keyWords"));
-        assertNotNull(result.get("adminList"));
+        assertEquals(1, result.getPage());
+        assertEquals(4, result.getAllPage());
+        assertEquals(3, result.getPageSize());
+        assertEquals("test", result.getKeyWords());
+        assertEquals(1, result.getList().size());
     }
 
     @Test
@@ -177,10 +183,11 @@ public class AdminServiceTest {
         when(adminMapper.selectAdminCount(null)).thenReturn(0);
         when(adminMapper.selectAllAdmin(null, 0, 3)).thenReturn(Collections.emptyList());
 
-        Map<String, Object> result = adminService.getAdminPageData(null, 1);
+        PageResult<AdminPO> result = adminService.getAdminPageData(null, 1);
 
-        assertEquals(1, result.get("page"));
-        assertEquals(1, result.get("allPage"));  // 0 条数据 → 1 页
+        assertEquals(1, result.getPage());
+        assertEquals(1, result.getAllPage());
+        assertTrue(result.getList().isEmpty());
     }
 
     @Test
@@ -188,9 +195,7 @@ public class AdminServiceTest {
         when(adminMapper.selectAdminCount("test")).thenReturn(3);
         when(adminMapper.selectAllAdmin("test", 0, 3)).thenReturn(Arrays.asList(mockAdmin));
 
-        Map<String, Object> result = adminService.getAdminPageData("test", -5);
-
-        assertEquals(1, result.get("page"));
+        assertEquals(1, adminService.getAdminPageData("test", -5).getPage());
     }
 
     @Test
@@ -198,8 +203,9 @@ public class AdminServiceTest {
         when(adminMapper.selectAdminCount("test")).thenReturn(6);
         when(adminMapper.selectAllAdmin("test", 3, 3)).thenReturn(Arrays.asList(mockAdmin));
 
-        Map<String, Object> result = adminService.getAdminPageData("test", 100);
+        PageResult<AdminPO> result = adminService.getAdminPageData("test", 100);
 
-        assertEquals(2, result.get("page"));  // 6 / 3 = 2 页，超过就取最后一页
+        assertEquals(2, result.getPage());
+        verify(adminMapper).selectAllAdmin("test", 3, 3);
     }
 }

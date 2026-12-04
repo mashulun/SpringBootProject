@@ -3,7 +3,7 @@ package com.study.myshop.service;
 import com.study.myshop.po.AdminPO;
 import com.study.myshop.vo.AddAdminVo;
 import com.study.myshop.vo.AdminVo;
-import org.springframework.transaction.annotation.Transactional;
+import com.study.myshop.vo.PageResult;
 
 import java.util.List;
 
@@ -37,7 +37,6 @@ public interface IAdminService {
      * @param id  用户id
      * @return boolean
      */
-    @Transactional(rollbackFor = Exception.class)
     Boolean removeAdminByAdminId(Integer id);
 
 
@@ -60,16 +59,15 @@ public interface IAdminService {
      * 修改用户信息和角色信息
      * @param adminVo adminVo
      */
-    @Transactional(rollbackFor = Exception.class)
     void putAdminByAdminVo(AddAdminVo adminVo);
 
 
     /***
-     * 获取分页数据(包含列表、当前页、总页数)
+     * 获取分页数据
      * @param keyWords 检索关键字
      * @param page 当前页码
-     * @return 分页结果Map，包含 adminList, page, allPage, keyWords
+     * @return 分页结果
      */
-    java.util.Map<String, Object> getAdminPageData(String keyWords, Integer page);
+    PageResult<AdminPO> getAdminPageData(String keyWords, Integer page);
 
 }
