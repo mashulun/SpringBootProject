@@ -20,10 +20,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import javax.servlet.http.HttpSession;
 import java.util.List;
 
 /**
- * 员工管理
+ * 员工管理 Web 层控制器。
+ *
+ * <p>职责边界：只负责接收请求参数、做基础表单校验、调用 Service、写操作日志、
+ * 通过 RedirectAttributes 传递一次性提示，然后重定向到列表页，不承载任何业务逻辑。</p>
+ *
+ * <p>所有 @RequestMapping 对应的 URL 都必须在数据库 operate/permission_operate 中注册，
+ * 否则会被 PermissionInterceptor 判定为 ROLE_DENY。</p>
  *
  * @author msl
  * @version 1.0
@@ -45,12 +52,25 @@ public class AdminController {
     @Autowired
     private OperateLogService operateLogService;
 
-    /***
-     * 登录页。实际认证由 Spring Security 的 /admin/doLogin 处理
+    /**
+     * 打开登录页。
+     *
+     * <p>真正的认证不在本方法完成，而是由 Spring Security 的 UsernamePasswordAuthenticationFilter
+     * 拦截 /admin/doLogin 完成。这里只负责把 LoginErrorHandler 暂存到 session 的失败原因
+     * 取出并放入 Model，供页面回显；取出后立即删除，避免刷新页面重复显示。</p>
+     *
+     * @param model   页面模型
+     * @param session 当前会话
+     * @return 登录页模板
      */
     @RequestMapping(value = "/login")
-    public String login(Model model) {
+    public String login(Model model, HttpSession session) {
         model.addAttribute("news", "我的项目诞生了!");
+        Object loginError = session.getAttribute("loginError");
+        if (loginError != null) {
+            model.addAttribute("loginError", loginError);
+            session.removeAttribute("loginError");
+        }
         return "admin/login";
     }
 
@@ -62,8 +82,16 @@ public class AdminController {
         return null;
     }
 
-    /***
-     * 员工列表：检索 + 分页
+    /**
+     * 员工列表页：按关键字检索并分页。
+     *
+     * <p>Controller 不自己算分页，只把关键词和页码交给 Service，
+     * 再把统一的 PageResult 整体放入 Model，模板用 pageData.list/page/allPage 渲染。</p>
+     *
+     * @param keyWords 用户名或昵称关键字，可为空
+     * @param page     当前页码，可为空（Service 会修正为 1）
+     * @param model    页面模型
+     * @return 员工列表模板
      */
     @RequestMapping(value = "/admin")
     public String admin(String keyWords, Integer page, Model model) {
@@ -72,8 +100,11 @@ public class AdminController {
         return "admin/admin";
     }
 
-    /***
-     * 添加员工页面
+    /**
+     * 打开新增员工页面，同时查询全部角色供页面勾选。
+     *
+     * @param model 页面模型
+     * @return 新增员工模板
      */
     @RequestMapping("/add")
     public String add(Model model) {
@@ -82,8 +113,15 @@ public class AdminController {
         return "admin/add";
     }
 
-    /***
-     * 添加员工执行
+    /**
+     * 新增员工执行。
+     *
+     * <p>校验失败时用 flash 属性回传错误提示并回到表单页；校验通过后
+     * 先 BCrypt 加密明文密码再落库，最后记录操作日志。明文密码不会进入数据库。</p>
+     *
+     * @param adminVo             表单数据，包含角色编号数组
+     * @param redirectAttributes  用于跨重定向传递一次性提示
+     * @return 重定向到员工列表或表单页
      */
     @RequestMapping(value = "/save")
     public String save(AddAdminVo adminVo, RedirectAttributes redirectAttributes) {
@@ -105,8 +143,15 @@ public class AdminController {
         return "redirect:/admin/admin";
     }
 
-    /***
-     * 删除员工：禁止删除当前登录账号
+    /**
+     * 软删除员工。
+     *
+     * <p>安全约束：不允许删除当前登录账号，否则会导致自己把自己踢出系统。
+     * 判断是否当前用户时从 SecurityContext 的 principal 中取 AdminPO 编号。</p>
+     *
+     * @param id                  待删除员工编号
+     * @param redirectAttributes  用于跨重定向传递删除结果
+     * @return 重定向到员工列表
      */
     @RequestMapping("/delete")
     public String delete(@RequestParam("id") Integer id, RedirectAttributes redirectAttributes) {
@@ -124,8 +169,15 @@ public class AdminController {
         return "redirect:/admin/admin";
     }
 
-    /***
-     * 修改员工页面
+    /**
+     * 打开修改员工页面。
+     *
+     * <p>先查员工基本信息，再查该员工已分配的角色，填充到 AdminVo 的
+     * adminRoleVoList，模板据此回显复选框。</p>
+     *
+     * @param id    员工编号
+     * @param model 页面模型
+     * @return 修改员工模板
      */
     @RequestMapping("/update")
     public String update(Integer id, Model model) {
@@ -135,8 +187,15 @@ public class AdminController {
         return "admin/update";
     }
 
-    /***
-     * 修改员工执行。密码为空时不修改密码；角色可不传，表示清空全部角色
+    /**
+     * 修改员工执行。
+     *
+     * <p>密码留空代表不修改密码；roles 不传或为空代表清空该员工的全部角色，
+     * Service 会先删旧关联再按新勾选重建，修复了历史 BUG。</p>
+     *
+     * @param adminVo             表单数据
+     * @param redirectAttributes  用于跨重定向传递修改结果
+     * @return 重定向到员工列表
      */
     @RequestMapping("/alter")
     public String alter(AddAdminVo adminVo, RedirectAttributes redirectAttributes) {

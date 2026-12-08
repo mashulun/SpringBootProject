@@ -39,11 +39,16 @@ MAIN CONTENT
         同样在Security中，配置文件会定义拦截的
         利用th解析生成路径
         -->
-            <form class="form-login" th:action="@{/admin/doLogin}" method="post">
+            <form id="loginForm" class="form-login" th:action="@{/admin/doLogin}" method="post">
                 <h2 class="form-login-heading">
                     管理员登录
                 </h2>
                 <div class="login-wrap">
+                    <!--
+                      LoginErrorHandler 把失败原因暂存在 session，
+                      AdminController.login 取出后放入 Model 并立即清除，避免刷新重复提示。
+                    -->
+                    <div th:if="${loginError}" class="alert alert-danger" th:text="${loginError}"></div>
                     <!--
                     控件需要提供name属性,这个name属性名称可以自定义
                     随便叫,不用对应实体模型,
@@ -61,9 +66,13 @@ MAIN CONTENT
 
                         </span>
                     </label>
-                    <button class="btn btn-theme btn-block" href="index.html" type="submit">
+                    <!--
+                      登录按钮：提交后由下方脚本立即禁用，防止双击产生两次 /admin/doLogin 请求。
+                      登录失败重定向回来后页面重新加载，按钮自动恢复可用。
+                    -->
+                    <button id="loginBtn" class="btn btn-theme btn-block" href="index.html" type="submit">
                         <i class="fa fa-lock"></i>
-                        登 录
+                        <span id="loginBtnText">登 录</span>
                     </button>
                     <hr>
 
@@ -113,6 +122,25 @@ MAIN CONTENT
     <script type="text/javascript" th:src="@{/assets/js/jquery.backstretch.min.js}"></script>
     <script>
         $.backstretch("/assets/img/login-bg.jpg", { speed: 500 });
+
+        /*
+         * 登录防误触：
+         * 1. 表单第一次提交时立刻禁用按钮，避免双击/连续回车产生多次认证请求；
+         * 2. 已禁用时再次触发 submit 直接返回 false，阻断第二次提交；
+         * 3. 文案改为“登录中...”给用户明确反馈；
+         * 4. 登录失败由 Security 重定向回登录页，页面重载后按钮自然恢复。
+         */
+        $(function () {
+            $('#loginForm').on('submit', function () {
+                var $btn = $('#loginBtn');
+                if ($btn.prop('disabled')) {
+                    return false;
+                }
+                $btn.prop('disabled', true);
+                $('#loginBtnText').text('登录中...');
+                return true;
+            });
+        });
     </script>
 </body>
 </html>

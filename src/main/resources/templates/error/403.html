@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>权限不足</title>
+    <link th:href="@{/assets/css/bootstrap.css}" rel="stylesheet">
+    <link th:href="@{/assets/css/style.css}" rel="stylesheet">
+</head>
+<body>
+<!--
+  权限不足页。
+  message 由 PermissionErrorHandler 或 ExceptionCenter 提供，
+  /error/** 已在 SecurityConfig 中排除，未登录也能看到，避免跳转死循环。
+-->
+<div class="container" style="margin-top: 100px; text-align: center;">
+    <h1>403</h1>
+    <h3>权限不足</h3>
+    <p class="text-muted" th:text="${message}">权限不足，请联系管理员分配权限</p>
+    <a class="btn btn-primary" th:href="@{/}">返回首页</a>
+</div>
+</body>
+</html>

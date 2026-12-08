@@ -47,3 +47,6 @@ logs/
 *.zip
 *.tar.gz
 *.rar
+
+# ==== Tests ====
+src/test/

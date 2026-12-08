@@ -11,6 +11,8 @@
     <!--统一编码格式-->
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- 使用修复过 Log4Shell 漏洞的 Log4j2 版本 -->
+        <log4j2.version>2.17.1</log4j2.version>
     </properties>
 
     <!-- 继承SpringBoot父框架，当前项目就是一个SpringBoot项目 -->
@@ -27,12 +29,24 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- 第四代视图解析器:Thymeleaf-->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Spring DevTools: 热部署 -->
@@ -41,6 +55,12 @@
             <artifactId>spring-boot-devtools</artifactId>
             <scope>runtime</scope>
             <optional>true</optional>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!--SpringBoot整合MyBatis依赖-->
@@ -50,6 +70,12 @@
             <groupId>org.mybatis.spring.boot</groupId>
             <artifactId>mybatis-spring-boot-starter</artifactId>
             <version>2.1.3</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- 对应数据库的依赖 -->
@@ -63,12 +89,22 @@
 
 
 
-        <!--数据库链接池-->
-        <!-- 使用阿里巴巴链接池: druid -->
+        <!--数据库连接池-->
+        <!--
+          使用 druid-spring-boot-starter：除了连接池本身，还会自动注册
+          StatViewServlet / WebStatFilter，并绑定 spring.datasource.druid.* 配置。
+          必须排除 spring-boot-starter-logging，避免和项目使用的 Log4j2 冲突。
+        -->
         <dependency>
             <groupId>com.alibaba</groupId>
-            <artifactId>druid</artifactId>
+            <artifactId>druid-spring-boot-starter</artifactId>
             <version>1.1.23</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
 
@@ -76,6 +112,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- 独立模板渲染测试使用原生TemplateEngine，需要OGNL表达式支持 -->
@@ -105,6 +147,29 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- Log4j2 日志：替代默认 Logback -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-log4j2</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-web</artifactId>
+        </dependency>
+        <!-- Windows 原生控制台的 ANSI 颜色支持；IDE/Windows Terminal 可原生渲染 -->
+        <dependency>
+            <groupId>org.fusesource.jansi</groupId>
+            <artifactId>jansi</artifactId>
+            <version>1.18</version>
+            <scope>runtime</scope>
         </dependency>
 
         <!-- Lombok依赖项 -->
@@ -123,15 +188,9 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <version>2.1.12.RELEASE</version>
-                <dependencies>
-                    <dependency>
-                        <groupId>org.springframework</groupId>
-                        <artifactId>springloaded</artifactId>
-                        <version>1.2.6.RELEASE</version>
-                    </dependency>
-                </dependencies>
+                <!-- Boot 2.1 已使用 DevTools 的 RestartClassLoader，springloaded 已废弃，移除避免冲突 -->
                 <configuration>
-                    <fork>true</fork><!--必须添加这个配置-->
+                    <fork>true</fork><!--mvn spring-boot:run 时让 DevTools 生效-->
                 </configuration>
             </plugin>
         </plugins>

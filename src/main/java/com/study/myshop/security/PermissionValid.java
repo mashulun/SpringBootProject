@@ -8,12 +8,19 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.web.FilterInvocation;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
 
 /**
- * 验证,当前用户是否用于访问权限
+ * 访问决策器：判断当前用户能否访问当前 URL。
+ *
+ * <p>与 PermissionInterceptor 配合使用：Interceptor 负责从数据库取出“这个 URL 允许哪些角色”，
+ * 本类负责拿这些角色和当前登录用户的 GrantedAuthority 做比对。</p>
+ *
+ * <p>特殊规则：ROLE_LOGIN 表示白名单 URL，只要不是匿名即放行；
+ * ROLE_DENY 永远不会匹配任何用户角色，因此未注册权限的 URL 会被拒绝。</p>
  *
  * @author msl
  * @version 1.0
@@ -58,7 +65,8 @@ public class PermissionValid implements AccessDecisionManager {
                 }
             }
         }
-        //如果当前用户没有该url访问权限
+        // 走到这里说明：要么 URL 未注册权限（ROLE_DENY），要么用户角色都不在允许列表。
+        // 统一抛 AccessDeniedException，由 PermissionErrorHandler 转成 403 页面。
         throw new AccessDeniedException("权限认证失败!");
     }
 
@@ -68,15 +76,14 @@ public class PermissionValid implements AccessDecisionManager {
      */
     @Override
     public boolean supports(ConfigAttribute configAttribute) {
-        return false;
+        return configAttribute != null;
     }
 
     /**
-     * @param aClass
-     * @return
+     * 声明本决策器只处理 Web 请求
      */
     @Override
     public boolean supports(Class<?> aClass) {
-        return false;
+        return FilterInvocation.class.isAssignableFrom(aClass);
     }
 }

@@ -29,6 +29,23 @@ insert  into `admin` values
 (2,'xxx','$2a$10$4NsX/6du7q0BHB1JCNnapelqX3KDuOS9.LrVrqCrqcjpNtS2vtd4a','xxx',1),
 (3,'yyy','$2a$10$bQdUBB6Ug/dpUzdTmFRd/.pbkgDRc1QhDVpusCKul3vTYPQ9jP7T2','yyy',1);
 
+/*客户信息表*/
+CREATE TABLE `customer` (
+  `customer_id` int(11) NOT NULL AUTO_INCREMENT,
+  `customer_name` varchar(50) NOT NULL COMMENT '客户姓名',
+  `customer_phone` varchar(20) COMMENT '联系电话',
+  `customer_email` varchar(100) COMMENT '邮箱',
+  `customer_address` varchar(255) COMMENT '地址',
+  `customer_avatar` varchar(255) COMMENT '客户形象图片地址',
+  `customer_status` int(11) DEFAULT '1' COMMENT '1正常 0停用',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`customer_id`)
+);
+/*默认数据*/
+insert into `customer` values
+(1,'张伟','13800000001','zhangwei@example.com','北京市朝阳区','/assets/img/ui-sam.jpg',1,NOW()),
+(2,'李娜','13800000002','lina@example.com','上海市浦东新区','/assets/img/ui-zac.jpg',1,NOW()),
+(3,'王强','13800000003','wangqiang@example.com','广州市天河区','/assets/img/ui-divya.jpg',1,NOW());
 
 
 /*身份角色表*/
@@ -140,7 +157,10 @@ insert  into `operate` values
 (65,'修改参数执行','/attr/alter'),(66,'添加产品执行','/spu/save'),
 (67,'修改产品执行','/spu/alter'),(68,'修改订单执行','/order/alter'),
 (69,'添加轮播执行','/banner/save'),(70,'修改轮播执行','/banner/alter'),
-(71,'添加客服执行','/service/save'),(72,'修改客服执行','/service/alter');
+(71,'添加客服执行','/service/save'),(72,'修改客服执行','/service/alter'),
+/* 客户信息模块 URL：注册后 PermissionInterceptor 才能查到对应角色 */
+(73,'添加客户','/user/add'),(74,'修改客户','/user/update'),(75,'删除客户','/user/delete'),
+(76,'添加客户执行','/user/save'),(77,'修改客户执行','/user/alter');
 
 
 
@@ -167,7 +187,9 @@ insert  into `permission` values
 (39,'修改规格',15),(40,'删除规格',15),(41,'添加参数',16),(42,'修改参数',16),
 (43,'删除参数',16),(44,'添加产品',17),(45,'修改产品',17),(46,'删除产品',17),
 (47,'修改订单',18),(48,'添加轮播',22),(49,'修改轮播',22),(50,'删除轮播',22),
-(51,'添加客服',23),(52,'修改客服',23),(53,'删除客服',23);
+(51,'添加客服',23),(52,'修改客服',23),(53,'删除客服',23),
+/* 客户信息功能权限：pid=9 表示挂在“客户信息”菜单下 */
+(54,'添加客户',9),(55,'修改客户',9),(56,'删除客户',9);
 
 
 
@@ -205,7 +227,7 @@ insert  into `role_permission` values
 (1,29),(1,30),(1,31),(1,32),(1,33),(1,34),(1,35),(1,36),(1,37),
 (1,38),(1,39),(1,40),(1,41),(1,42),(1,43),(1,44),(1,45),(1,46),
 (1,47),(1,48),(1,49),(1,50),(1,51),(1,52),(1,53),(15,3),(15,16),
-(15,17),(15,41),(15,42),(15,43),(15,44),(15,45),(15,46);
+(15,17),(15,41),(15,42),(15,43),(15,44),(15,45),(15,46),(1,54),(1,55),(1,56);
 
 
 
@@ -227,7 +249,7 @@ insert  into `permission_operate` values
 (41,41),(42,42),(43,43),(44,44),(45,45),(46,46),(47,47),(48,48),(49,49),
 (50,50),(51,51),(52,52),(53,53),(26,54),(27,55),(29,56),(30,57),(32,58),
 (33,59),(35,60),(36,61),(38,62),(39,63),(41,64),(42,65),(44,66),(45,67),
-(47,68),(48,69),(49,70),(51,71),(52,72);
+(47,68),(48,69),(49,70),(51,71),(52,72),(54,73),(55,74),(56,75),(54,76),(55,77);
 
 
 

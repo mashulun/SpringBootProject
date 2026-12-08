@@ -87,7 +87,9 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
     @Override
     public void configure(WebSecurity web) throws Exception {
         // 配置 Security 过滤请求的例外
-        web.ignoring().antMatchers("/admin/login","/error/**","/img/**","/css/**","/js/**","/favicon.ico","/assets/**")
+        // /druid/** 放行给 Druid StatViewServlet 自己的账号密码校验，
+        // 避免和 Spring Security 形成双重登录；访问白名单由 application.properties 的 allow 控制。
+        web.ignoring().antMatchers("/admin/login","/error/**","/img/**","/css/**","/js/**","/favicon.ico","/assets/**","/druid/**")
                 .antMatchers("/swagger-ui.html", "/swagger-resources/**", "/images/**", "/webjars/**", "/v2/api-docs", "/configuration/ui", "/configuration/security");
     }
 

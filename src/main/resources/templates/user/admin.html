@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('客户管理')}"></head>
+
+<body>
+<!--
+  客户信息列表页。
+  pageData 是 Service 返回的统一分页对象：
+    pageData.list     当前页客户列表
+    pageData.page     当前页码
+    pageData.allPage  总页数
+    pageData.keyWords 检索关键字回显
+  customer_avatar 以圆形缩略图展示；改 html 不需要重启，thymeleaf.cache=false 直接刷新。
+-->
+<section id="container">
+    <div th:replace="index/header::header"></div>
+    <div th:replace="index/sidebar::sidebar"></div>
+
+    <section id="main-content">
+        <section class="wrapper">
+            <h3><i class="fa fa-angle-right"></i> 客户管理</h3>
+            <div class="row">
+                <div class="col-md-12 mt">
+                    <div th:replace="~{layout :: message}"></div>
+
+                    <form class="form-inline" th:action="@{~/user/admin}" method="get">
+                        <div class="content-panel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h4><i class="fa fa-angle-right"></i>客户信息</h4>
+                                </div>
+                                <div class="col-md-6 text-right">
+                                    <a class="btn btn-round btn-success ml-5" style="margin-right: 30px;"
+                                       th:href="@{/user/add}">+添加客户</a>
+                                </div>
+                            </div>
+                            <hr>
+
+                            <div class="form-group">
+                                <input name="keyWords" th:value="${pageData.keyWords}" type="text"
+                                       class="form-control" placeholder="客户姓名/联系电话">
+                                <button type="submit" class="btn btn-theme">检索</button>
+                            </div>
+
+                            <table class="table table-hover">
+                                <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>客户形象</th>
+                                    <th>客户姓名</th>
+                                    <th>联系电话</th>
+                                    <th>邮箱</th>
+                                    <th>地址</th>
+                                    <th>操作</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="customer,stat:${pageData.list}">
+                                    <td th:text="${stat.count}"></td>
+                                    <td>
+                                        <img th:src="${customer.getCustomerAvatar()}" alt="客户形象"
+                                             style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                                    </td>
+                                    <td th:text="${customer.getCustomerName()}"></td>
+                                    <td th:text="${customer.getCustomerPhone()}"></td>
+                                    <td th:text="${customer.getCustomerEmail()}"></td>
+                                    <td th:text="${customer.getCustomerAddress()}"></td>
+                                    <td>
+                                        <a class="btn btn-primary btn-xs"
+                                           th:href="@{~/user/update(id=${customer.getCustomerId()})}">
+                                            <i class="fa fa-pencil">编辑</i>
+                                        </a>
+                                        <a class="btn btn-danger btn-xs"
+                                           th:href="@{/user/delete(id=${customer.getCustomerId()})}">
+                                            <i class="fa fa-trash-o">删除</i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+
+                            <div style="text-align: center;">
+                                <a class="btn btn-default" th:href="@{/user/admin(keyWords=${pageData.keyWords},page=1)}">首页</a>
+                                <a th:if="${pageData.page > 1}" class="btn btn-default"
+                                   th:href="@{/user/admin(keyWords=${pageData.keyWords},page=${pageData.page - 1})}">上一页</a>
+                                <span th:unless="${pageData.page > 1}" class="btn btn-default disabled">上一页</span>
+                                <a th:if="${pageData.page < pageData.allPage}" class="btn btn-default"
+                                   th:href="@{/user/admin(keyWords=${pageData.keyWords},page=${pageData.page + 1})}">下一页</a>
+                                <span th:unless="${pageData.page < pageData.allPage}" class="btn btn-default disabled">下一页</span>
+                                <a class="btn btn-default"
+                                   th:href="@{/user/admin(keyWords=${pageData.keyWords},page=${pageData.allPage})}">末页</a>
+                                <span class="label label-default"
+                                      th:text="'第 ' + ${pageData.page} + ' / ' + ${pageData.allPage} + ' 页'"></span>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </section>
+</section>
+
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('修改客户')}"></head>
+
+<body>
+<!--
+  修改客户表单。
+  customer 由 CustomerController.update 从 Service 查询后放入 Model；
+  customerId 只读提交，Service 用它定位记录；头像先预览再允许修改图片地址。
+-->
+<section id="container">
+    <div th:replace="index/header::header"></div>
+    <div th:replace="index/sidebar::sidebar"></div>
+
+    <section id="main-content">
+        <section class="wrapper">
+            <h3><i class="fa fa-angle-right"></i>客户管理</h3>
+            <div class="row">
+                <div class="col-md-12">
+                    <div th:replace="~{layout :: message}"></div>
+                    <div class="content-panel">
+                        <h4><i class="fa fa-angle-right"></i>修改客户</h4>
+                        <hr/>
+                        <form class="form-horizontal style-form" th:action="@{~/user/alter}" method="post">
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label" style="text-align: right;">客户编号:</label>
+                                <div class="col-sm-10">
+                                    <input name="customerId" type="text" class="form-control"
+                                           th:value="${customer.getCustomerId()}" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label" style="text-align: right;">客户姓名:</label>
+                                <div class="col-sm-10">
+                                    <input name="customerName" type="text" class="form-control"
+                                           th:value="${customer.getCustomerName()}" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label" style="text-align: right;">联系电话:</label>
+                                <div class="col-sm-10">
+                                    <input name="customerPhone" type="text" class="form-control"
+                                           th:value="${customer.getCustomerPhone()}">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label" style="text-align: right;">邮箱:</label>
+                                <div class="col-sm-10">
+                                    <input name="customerEmail" type="text" class="form-control"
+                                           th:value="${customer.getCustomerEmail()}">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label" style="text-align: right;">地址:</label>
+                                <div class="col-sm-10">
+                                    <input name="customerAddress" type="text" class="form-control"
+                                           th:value="${customer.getCustomerAddress()}">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label" style="text-align: right;">客户形象:</label>
+                                <div class="col-sm-10">
+                                    <img th:src="${customer.getCustomerAvatar()}" alt="客户形象"
+                                         style="width: 60px; height: 60px; border-radius: 50%; object-fit: cover; margin-bottom: 8px;">
+                                    <input name="customerAvatar" type="text" class="form-control"
+                                           th:value="${customer.getCustomerAvatar()}"
+                                           placeholder="图片地址，如 /assets/img/ui-sam.jpg">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-lg-2 control-label"></label>
+                                <div class="col-lg-10" style="text-align: right;">
+                                    <button type="submit" class="btn btn-primary" style="margin-right: 20px;">修改客户</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</section>
+
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

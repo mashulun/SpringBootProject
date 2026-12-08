@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>系统错误</title>
+    <link th:href="@{/assets/css/bootstrap.css}" rel="stylesheet">
+    <link th:href="@{/assets/css/style.css}" rel="stylesheet">
+</head>
+<body>
+<!--
+  系统错误兜底页。
+  ExceptionCenter.handleException 只传固定文案，不展示异常堆栈，
+  敏感信息由 Log4j2 写入 logs/error.log 供管理员排查。
+-->
+<div class="container" style="margin-top: 100px; text-align: center;">
+    <h1>500</h1>
+    <h3>系统繁忙</h3>
+    <p class="text-muted" th:text="${message}">系统繁忙，请稍后重试或联系管理员</p>
+    <a class="btn btn-primary" th:href="@{/}">返回首页</a>
+</div>
+</body>
+</html>

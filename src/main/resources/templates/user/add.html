@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('添加客户')}"></head>
+
+<body>
+<!--
+  新增客户表单。
+  表单字段与 AddCustomerVo 一一对应；Spring MVC 会自动把同名字段封装成 VO。
+  customerAvatar 填写图片路径或完整 URL，列表和编辑页会把它渲染为客户形象。
+-->
+<section id="container">
+    <div th:replace="index/header::header"></div>
+    <div th:replace="index/sidebar::sidebar"></div>
+
+    <section id="main-content">
+        <section class="wrapper">
+            <h3><i class="fa fa-angle-right"></i>客户管理</h3>
+            <div class="row">
+                <div class="col-md-12">
+                    <div th:replace="~{layout :: message}"></div>
+                    <div class="content-panel">
+                        <h4><i class="fa fa-angle-right"></i>添加客户</h4>
+                        <hr/>
+                        <form class="form-horizontal style-form" th:action="@{~/user/save}" method="post">
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label" style="text-align: right;">客户姓名:</label>
+                                <div class="col-sm-10">
+                                    <input name="customerName" type="text" class="form-control" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label" style="text-align: right;">联系电话:</label>
+                                <div class="col-sm-10">
+                                    <input name="customerPhone" type="text" class="form-control">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label" style="text-align: right;">邮箱:</label>
+                                <div class="col-sm-10">
+                                    <input name="customerEmail" type="text" class="form-control">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label" style="text-align: right;">地址:</label>
+                                <div class="col-sm-10">
+                                    <input name="customerAddress" type="text" class="form-control">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label" style="text-align: right;">客户形象:</label>
+                                <div class="col-sm-10">
+                                    <input name="customerAvatar" type="text" class="form-control"
+                                           placeholder="图片地址，如 /assets/img/ui-sam.jpg">
+                                    <span class="help-block">填写项目内图片路径或完整图片URL</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-lg-2 control-label"></label>
+                                <div class="col-lg-10" style="text-align: right;">
+                                    <button type="submit" class="btn btn-primary" style="margin-right: 20px;">添加客户</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</section>
+
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

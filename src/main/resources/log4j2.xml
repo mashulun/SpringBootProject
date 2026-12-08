@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN" monitorInterval="30">
+    <Properties>
+        <!-- 日志目录：相对应用启动目录，也可通过启动参数 -DLOG_HOME=xxx 覆盖 -->
+        <Property name="LOG_HOME">${sys:LOG_HOME:-logs}</Property>
+        <!-- 文件日志：纯文本，不能含 ANSI 颜色码 -->
+        <Property name="LOG_PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n</Property>
+
+        <!--
+          控制台日志：按级别着色。
+          highlight 只给级别上色，style 给 logger 名上色，消息本身保持原色便于阅读。
+          颜色映射：ERROR=红, WARN=黄, INFO=绿, DEBUG=青, TRACE=白。
+        -->
+        <Property name="CONSOLE_LOG_PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %highlight{%-5level}{FATAL=bg_red, ERROR=red bold, WARN=yellow bold, INFO=green, DEBUG=cyan, TRACE=white} %style{%logger{36}}{cyan} - %msg%n</Property>
+    </Properties>
+
+    <Appenders>
+        <!-- 控制台：开发时直接看；生产环境可保留，由容器收集stdout -->
+        <Console name="Console" target="SYSTEM_OUT">
+            <!--
+              disableAnsi 可通过 JVM 参数覆盖：
+              -Dlog4j2.disable.ansi=true  关闭颜色（不方便看颜色时）
+            -->
+            <PatternLayout pattern="${CONSOLE_LOG_PATTERN}"
+                           disableAnsi="${sys:log4j2.disable.ansi:-false}"/>
+        </Console>
+
+        <!-- 业务滚动日志：按天+10MB滚动，最多保留10个归档，避免磁盘被日志撑满 -->
+        <RollingFile name="RollingFile"
+                     fileName="${LOG_HOME}/myshop.log"
+                     filePattern="${LOG_HOME}/myshop-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="10 MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="10"/>
+        </RollingFile>
+
+        <!-- 错误日志单独成文件，LevelRangeFilter 只接受 ERROR，便于快速定位线上问题 -->
+        <RollingFile name="ErrorFile"
+                     fileName="${LOG_HOME}/error.log"
+                     filePattern="${LOG_HOME}/error-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+            <LevelRangeFilter minLevel="ERROR" maxLevel="ERROR" onMatch="ACCEPT" onMismatch="DENY"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="5 MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="10"/>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <!-- 业务日志：单独文件，避免被框架日志淹没 -->
+        <Logger name="com.study.myshop" level="info" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="RollingFile"/>
+            <AppenderRef ref="ErrorFile"/>
+        </Logger>
+
+        <!-- Mapper SQL 调试：需要看SQL时把 level 改为 debug -->
+        <Logger name="com.study.myshop.repository" level="debug" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="RollingFile"/>
+        </Logger>
+
+        <!--
+          Druid 回收空闲连接时会用 ERROR 打印 discard long time none received connection。
+          这属于连接池正常维护，不是业务错误，关闭该类的日志避免刷屏。
+        -->
+        <Logger name="com.alibaba.druid.pool.DruidAbstractDataSource" level="OFF"/>
+
+        <Logger name="org.mybatis" level="warn"/>
+        <Logger name="org.springframework" level="warn"/>
+        <Logger name="org.apache.catalina" level="warn"/>
+
+        <Root level="info">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="RollingFile"/>
+            <AppenderRef ref="ErrorFile"/>
+        </Root>
+    </Loggers>
+</Configuration>

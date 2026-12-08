@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org/DTD Mapper 3.0"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.myshop.repository.CustomerMapper">
+
+    <!--
+      客户信息 SQL 映射。
+      查询一律显式列出字段，避免 SELECT * 把敏感列带入内存；
+      删除使用软删除（customer_status=0），不物理删除数据。
+    -->
+
+    <resultMap id="customer" type="com.study.myshop.po.CustomerPO">
+        <id property="customerId" column="customer_id"/>
+        <result property="customerName" column="customer_name"/>
+        <result property="customerPhone" column="customer_phone"/>
+        <result property="customerEmail" column="customer_email"/>
+        <result property="customerAddress" column="customer_address"/>
+        <result property="customerAvatar" column="customer_avatar"/>
+        <result property="customerStatus" column="customer_status"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <!-- 复用字段列表，保证列表、详情查询字段一致 -->
+    <sql id="customerColumns">
+        customer_id, customer_name, customer_phone, customer_email,
+        customer_address, customer_avatar, customer_status, create_time
+    </sql>
+
+    <select id="selectCustomerCount" resultType="java.lang.Integer">
+        select count(customer_id) from customer
+        <where>
+            customer_status = 1
+            <if test="keyWords!=null and keyWords!=''">
+                and (customer_name like CONCAT('%', #{keyWords}, '%')
+                or customer_phone like CONCAT('%', #{keyWords}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <select id="selectCustomerListByPage" resultMap="customer">
+        select <include refid="customerColumns"/> from customer
+        <where>
+            customer_status = 1
+            <if test="keyWords!=null and keyWords!=''">
+                and (customer_name like CONCAT('%', #{keyWords}, '%')
+                or customer_phone like CONCAT('%', #{keyWords}, '%'))
+            </if>
+        </where>
+        order by customer_id
+        limit #{offset},#{rows}
+    </select>
+
+    <select id="selectCustomerById" resultMap="customer">
+        select <include refid="customerColumns"/> from customer where customer_id = #{customerId}
+    </select>
+
+    <!-- useGeneratedKeys 把自增 customer_id 回填到 customerVo.customerId -->
+    <insert id="insertCustomer"
+            parameterType="com.study.myshop.vo.AddCustomerVo"
+            useGeneratedKeys="true"
+            keyProperty="customerVo.customerId">
+        insert into customer(customer_name, customer_phone, customer_email,
+                             customer_address, customer_avatar, customer_status, create_time)
+        values (#{customerVo.customerName}, #{customerVo.customerPhone}, #{customerVo.customerEmail},
+                #{customerVo.customerAddress}, #{customerVo.customerAvatar},
+                #{customerVo.customerStatus}, NOW())
+    </insert>
+
+    <update id="updateCustomerByVo" parameterType="com.study.myshop.vo.AddCustomerVo">
+        update customer
+        set customer_name = #{customerVo.customerName},
+            customer_phone = #{customerVo.customerPhone},
+            customer_email = #{customerVo.customerEmail},
+            customer_address = #{customerVo.customerAddress},
+            customer_avatar = #{customerVo.customerAvatar},
+            customer_status = #{customerVo.customerStatus}
+        where customer_id = #{customerVo.customerId}
+    </update>
+
+    <!-- 软删除：只改状态，保留客户历史数据 -->
+    <update id="deleteCustomerById">
+        update customer set customer_status = 0 where customer_id = #{customerId}
+    </update>
+
+</mapper>
