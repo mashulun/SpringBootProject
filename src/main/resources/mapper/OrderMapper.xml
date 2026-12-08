@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org/DTD Mapper 3.0"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.myshop.repository.OrderMapper">
+
+    <resultMap id="order" type="com.study.myshop.po.OrderPO">
+        <id property="id" column="id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="orderStatus" column="order_status"/>
+        <result property="orderSpuamount" column="order_spuamount"/>
+        <result property="orderExpressfee" column="order_expressfee"/>
+        <result property="orderTotalamount" column="order_totalamount"/>
+        <result property="orderDiscountamount" column="order_discountamount"/>
+        <result property="orderPayamount" column="order_payamount"/>
+        <result property="orderPaymode" column="order_paymode"/>
+        <result property="orderPayplatform" column="order_payplatform"/>
+        <result property="orderIpaddress" column="order_ipaddress"/>
+        <result property="orderPaymentno" column="order_paymentno"/>
+        <result property="orderRemark" column="order_remark"/>
+        <result property="createtime" column="createtime"/>
+        <result property="updatetime" column="updatetime"/>
+        <result property="orderUserId" column="order_user_id"/>
+    </resultMap>
+
+    <resultMap id="orderDetail" type="com.study.myshop.po.OrderDetailPO">
+        <id property="id" column="id"/>
+        <result property="odtailsName" column="odtails_name"/>
+        <result property="odtailsThumburl" column="odtails_thumburl"/>
+        <result property="odtailsPrice" column="odtails_price"/>
+        <result property="odtailsCount" column="odtails_count"/>
+        <result property="odtailsAmount" column="odtails_amount"/>
+        <result property="odtailsScorestatus" column="odtails_scorestatus"/>
+        <result property="odtailsScore" column="odtails_score"/>
+        <result property="odtailsComment" column="odtails_comment"/>
+        <result property="odtailsPhotourls" column="odtails_photourls"/>
+        <result property="createtime" column="createtime"/>
+        <result property="updatetime" column="updatetime"/>
+        <result property="odtailsOrdernoId" column="odtails_orderno_id"/>
+        <result property="odtailsSku" column="odtails_sku"/>
+        <result property="odtailsSpuId" column="odtails_spu_id"/>
+    </resultMap>
+
+    <sql id="orderColumns">
+        id, order_no, order_status, order_spuamount, order_expressfee, order_totalamount,
+        order_discountamount, order_payamount, order_paymode, order_payplatform,
+        order_ipaddress, order_paymentno, order_remark, createtime, updatetime, order_user_id
+    </sql>
+
+    <select id="selectOrderCount" resultType="java.lang.Integer">
+        select count(id) from `order`
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                order_no like CONCAT('%', #{keyWords}, '%')
+                or order_paymentno like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectOrderListByPage" resultMap="order">
+        select <include refid="orderColumns"/> from `order`
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                order_no like CONCAT('%', #{keyWords}, '%')
+                or order_paymentno like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+        order by id desc
+        limit #{offset},#{rows}
+    </select>
+
+    <select id="selectOrderById" resultMap="order">
+        select <include refid="orderColumns"/> from `order` where id = #{id}
+    </select>
+
+    <select id="selectOrderDetails" resultMap="orderDetail">
+        select id, odtails_name, odtails_thumburl, odtails_price, odtails_count,
+               odtails_amount, odtails_scorestatus, odtails_score, odtails_comment,
+               odtails_photourls, createtime, updatetime, odtails_orderno_id,
+               odtails_sku, odtails_spu_id
+        from order_details
+        where odtails_orderno_id = #{orderId}
+        order by id
+    </select>
+
+    <update id="updateOrderStatus">
+        update `order`
+        set order_status = #{status}, updatetime = NOW()
+        where id = #{id}
+    </update>
+
+</mapper>

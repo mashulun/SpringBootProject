@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('订单详情')}"></head>
+<body>
+<section id="container">
+    <div th:replace="index/header::header"></div>
+    <div th:replace="index/sidebar::sidebar"></div>
+    <section id="main-content">
+        <section class="wrapper">
+            <h3><i class="fa fa-angle-right"></i>订单详情</h3>
+            <div class="row">
+                <div class="col-md-12">
+                    <div th:replace="~{layout :: message}"></div>
+                    <div class="content-panel">
+                        <h4><i class="fa fa-angle-right"></i>订单信息</h4>
+                        <hr/>
+                        <form class="form-horizontal style-form" th:action="@{/order/alter}" method="post">
+                            <input type="hidden" name="id" th:value="${order.id}">
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label">订单号:</label>
+                                <div class="col-sm-10"><input type="text" class="form-control" th:value="${order.orderNo}" readonly></div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label">订单状态:</label>
+                                <div class="col-sm-10">
+                                    <select name="orderStatus" class="form-control">
+                                        <option value="0" th:selected="${order.orderStatus == 0}">已下单</option>
+                                        <option value="2" th:selected="${order.orderStatus == 2}">已付款</option>
+                                        <option value="4" th:selected="${order.orderStatus == 4}">已配货</option>
+                                        <option value="6" th:selected="${order.orderStatus == 6}">已发货</option>
+                                        <option value="8" th:selected="${order.orderStatus == 8}">已收货</option>
+                                        <option value="10" th:selected="${order.orderStatus == 10}">已评价</option>
+                                        <option value="30" th:selected="${order.orderStatus == 30}">退款中</option>
+                                        <option value="32" th:selected="${order.orderStatus == 32}">已退款</option>
+                                        <option value="34" th:selected="${order.orderStatus == 34}">退款失败</option>
+                                        <option value="40" th:selected="${order.orderStatus == 40}">已取消</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label">商品金额:</label>
+                                <div class="col-sm-10"><input type="text" class="form-control" th:value="${order.orderSpuamount}" readonly></div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label">实付金额:</label>
+                                <div class="col-sm-10"><input type="text" class="form-control" th:value="${order.orderPayamount}" readonly></div>
+                            </div>
+                            <div class="form-group">
+                                <div class="col-lg-12" style="text-align: right;">
+                                    <button type="submit" class="btn btn-primary">保存状态</button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <h4><i class="fa fa-angle-right"></i>订单明细</h4>
+                        <hr/>
+                        <table class="table table-hover">
+                            <thead>
+                            <tr><th>#</th><th>商品名称</th><th>规格</th><th>单价</th><th>数量</th><th>小计</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="detail,stat:${details}">
+                                <td th:text="${stat.count}"></td>
+                                <td th:text="${detail.odtailsName}"></td>
+                                <td th:text="${detail.odtailsSku}"></td>
+                                <td th:text="${detail.odtailsPrice}"></td>
+                                <td th:text="${detail.odtailsCount}"></td>
+                                <td th:text="${detail.odtailsAmount}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</section>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

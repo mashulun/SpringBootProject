@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org/DTD Mapper 3.0"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.myshop.repository.ReportMapper">
+
+    <select id="selectSpuReport" resultType="com.study.myshop.po.ReportPO">
+        select s.spu_name as itemName,
+               count(od.id) as orderCount,
+               ifnull(sum(od.odtails_count), 0) as saleCount,
+               ifnull(sum(od.odtails_amount), 0) as saleAmount
+        from order_details od
+        join spu s on s.spu_id = od.odtails_spu_id
+        group by s.spu_id, s.spu_name
+        order by saleAmount desc
+        limit 100
+    </select>
+
+    <select id="selectCategoryReport" resultType="com.study.myshop.po.ReportPO">
+        select c.cate_name as itemName,
+               count(od.id) as orderCount,
+               ifnull(sum(od.odtails_count), 0) as saleCount,
+               ifnull(sum(od.odtails_amount), 0) as saleAmount
+        from order_details od
+        join cate_spu cs on cs.spu_id = od.odtails_spu_id
+        join category c on c.cate_id = cs.cate_id
+        group by c.cate_id, c.cate_name
+        order by saleAmount desc
+        limit 100
+    </select>
+
+    <select id="selectBrandReport" resultType="com.study.myshop.po.ReportPO">
+        select b.brand_name as itemName,
+               count(od.id) as orderCount,
+               ifnull(sum(od.odtails_count), 0) as saleCount,
+               ifnull(sum(od.odtails_amount), 0) as saleAmount
+        from order_details od
+        join spu s on s.spu_id = od.odtails_spu_id
+        left join brand b on b.brand_id = s.spu_brand_id
+        group by b.brand_id, b.brand_name
+        order by saleAmount desc
+        limit 100
+    </select>
+
+</mapper>

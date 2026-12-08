@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org/DTD Mapper 3.0"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.myshop.repository.CategoryMapper">
+
+    <resultMap id="category" type="com.study.myshop.po.CategoryPO">
+        <id property="cateId" column="cate_id"/>
+        <result property="cateName" column="cate_name"/>
+        <result property="cateSort" column="cate_sort"/>
+        <result property="cateChannel" column="cate_channel"/>
+        <result property="cateParentid" column="cate_parentid"/>
+        <result property="createTime" column="createtime"/>
+        <result property="updateTime" column="updatetime"/>
+    </resultMap>
+
+    <sql id="categoryColumns">
+        cate_id,cate_name,cate_sort,cate_channel,cate_parentid,createtime,updatetime
+    </sql>
+
+    <select id="selectCategoryCount" resultType="java.lang.Integer">
+        select count(cate_id) from category
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                cate_name like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectCategoryListByPage" resultMap="category">
+        select <include refid="categoryColumns"/> from category
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                cate_name like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+        order by cate_id
+        limit #{offset},#{rows}
+    </select>
+
+    <select id="selectCategoryById" resultMap="category">
+        select <include refid="categoryColumns"/> from category where cate_id = #{id}
+    </select>
+
+    <insert id="insertCategory" parameterType="com.study.myshop.po.CategoryPO"
+            useGeneratedKeys="true" keyProperty="cateId">
+        insert into category(cate_name,cate_sort,cate_channel,cate_parentid, createtime, updatetime)
+        values (#{cateName},#{cateSort},#{cateChannel},#{cateParentid}, NOW(), NOW())
+    </insert>
+
+    <update id="updateCategoryById" parameterType="com.study.myshop.po.CategoryPO">
+        update category
+        set             cate_name = #{cateName},
+            cate_sort = #{cateSort},
+            cate_channel = #{cateChannel},
+            cate_parentid = #{cateParentid},
+            updatetime = NOW()
+        where cate_id = #{cateId}
+    </update>
+
+    <delete id="deleteCategoryById">
+        delete from category
+        where cate_id = #{id}
+          and not exists (
+              select 1 from category child where child.cate_parentid = #{id}
+          )
+    </delete>
+
+</mapper>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('属性值管理')}"></head>
+<body>
+<section id="container">
+    <div th:replace="index/header::header"></div>
+    <div th:replace="index/sidebar::sidebar"></div>
+    <section id="main-content">
+        <section class="wrapper">
+            <h3><i class="fa fa-angle-right"></i>属性值管理</h3>
+            <div class="row">
+                <div class="col-md-12 mt">
+                    <div th:replace="~{layout :: message}"></div>
+                    <div class="content-panel">
+                        <div class="row">
+                            <div class="col-md-6"><h4><i class="fa fa-angle-right"></i>属性值管理列表</h4></div>
+                            <div class="col-md-6 text-right">
+                                <a class="btn btn-round btn-success" th:href="@{/spuattrvalue/add}">+添加</a>
+                            </div>
+                        </div>
+                        <hr>
+                        <form class="form-inline" th:action="@{/spuattrvalue/admin}" method="get">
+                            <div class="form-group">
+                                <input name="keyWords" th:value="${pageData.keyWords}" type="text" class="form-control" placeholder="按名称检索">
+                                <button type="submit" class="btn btn-theme">检索</button>
+                            </div>
+                        </form>
+                        <table class="table table-hover">
+                            <thead><tr><th>#</th><th>编号</th><th>属性值名称</th><th>属性键ID</th><th>操作</th></tr></thead>
+                            <tbody>
+                            <tr th:each="item,stat:${pageData.list}">
+                                <td th:text="${stat.count}"></td>
+                                <td th:text="${item.id}"></td>
+                                <td th:text="${item.valueName}"></td>
+                                <td th:text="${item.valueAttrKeyId}"></td>
+                                <td>
+                                    <a class="btn btn-primary btn-xs" th:href="@{/spuattrvalue/update(id=${item.id})}">编辑</a>
+                                    <a class="btn btn-danger btn-xs" th:href="@{/spuattrvalue/delete(id=${item.id})}">删除</a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div style="text-align: center;">
+                            <a class="btn btn-default" th:href="@{/spuattrvalue/admin(keyWords=${pageData.keyWords},page=1)}">首页</a>
+                            <a th:if="${pageData.page > 1}" class="btn btn-default" th:href="@{/spuattrvalue/admin(keyWords=${pageData.keyWords},page=${pageData.page - 1})}">上一页</a>
+                            <span th:unless="${pageData.page > 1}" class="btn btn-default disabled">上一页</span>
+                            <a th:if="${pageData.page < pageData.allPage}" class="btn btn-default" th:href="@{/spuattrvalue/admin(keyWords=${pageData.keyWords},page=${pageData.page + 1})}">下一页</a>
+                            <span th:unless="${pageData.page < pageData.allPage}" class="btn btn-default disabled">下一页</span>
+                            <a class="btn btn-default" th:href="@{/spuattrvalue/admin(keyWords=${pageData.keyWords},page=${pageData.allPage})}">末页</a>
+                            <span class="label label-default" th:text="'第 ' + ${pageData.page} + ' / ' + ${pageData.allPage} + ' 页'"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</section>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

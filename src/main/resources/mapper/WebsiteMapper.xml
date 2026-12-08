@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org/DTD Mapper 3.0"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.myshop.repository.WebsiteMapper">
+
+    <resultMap id="website" type="com.study.myshop.po.WebsitePO">
+        <id property="websiteId" column="website_id"/>
+        <result property="websiteName" column="website_name"/>
+        <result property="websiteLogo" column="website_logo"/>
+        <result property="websiteKeywords" column="website_keywords"/>
+        <result property="websiteDescription" column="website_description"/>
+        <result property="websitePhone" column="website_phone"/>
+        <result property="websiteEmail" column="website_email"/>
+        <result property="websiteAddress" column="website_address"/>
+        <result property="createTime" column="createtime"/>
+        <result property="updateTime" column="updatetime"/>
+    </resultMap>
+
+    <sql id="websiteColumns">
+        website_id,website_name,website_logo,website_keywords,website_description,website_phone,website_email,website_address,createtime,updatetime
+    </sql>
+
+    <select id="selectWebsiteCount" resultType="java.lang.Integer">
+        select count(website_id) from website
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                website_name like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectWebsiteListByPage" resultMap="website">
+        select <include refid="websiteColumns"/> from website
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                website_name like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+        order by website_id
+        limit #{offset},#{rows}
+    </select>
+
+    <select id="selectWebsiteById" resultMap="website">
+        select <include refid="websiteColumns"/> from website where website_id = #{id}
+    </select>
+
+    <insert id="insertWebsite" parameterType="com.study.myshop.po.WebsitePO"
+            useGeneratedKeys="true" keyProperty="websiteId">
+        insert into website(website_name,website_logo,website_keywords,website_description,website_phone,website_email,website_address, createtime, updatetime)
+        values (#{websiteName},#{websiteLogo},#{websiteKeywords},#{websiteDescription},#{websitePhone},#{websiteEmail},#{websiteAddress}, NOW(), NOW())
+    </insert>
+
+    <update id="updateWebsiteById" parameterType="com.study.myshop.po.WebsitePO">
+        update website
+        set             website_name = #{websiteName},
+            website_logo = #{websiteLogo},
+            website_keywords = #{websiteKeywords},
+            website_description = #{websiteDescription},
+            website_phone = #{websitePhone},
+            website_email = #{websiteEmail},
+            website_address = #{websiteAddress},
+            updatetime = NOW()
+        where website_id = #{websiteId}
+    </update>
+
+    <update id="deleteWebsiteById">
+        delete from website where website_id = #{id}
+    </update>
+
+</mapper>

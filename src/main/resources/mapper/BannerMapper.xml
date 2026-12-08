@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org/DTD Mapper 3.0"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.myshop.repository.BannerMapper">
+
+    <resultMap id="banner" type="com.study.myshop.po.BannerPO">
+        <id property="bannerId" column="banner_id"/>
+        <result property="bannerType" column="banner_type"/>
+        <result property="bannerPictureurl" column="banner_pictureurl"/>
+        <result property="bannerLinkmode" column="banner_linkmode"/>
+        <result property="bannerLinkurl" column="banner_linkurl"/>
+        <result property="bannerGoodsid" column="banner_goodsid"/>
+        <result property="bannerGoodsname" column="banner_goodsname"/>
+        <result property="bannerCategoryid" column="banner_categoryid"/>
+        <result property="bannerCategoryname" column="banner_categoryname"/>
+        <result property="bannerStatus" column="banner_status"/>
+        <result property="createTime" column="createtime"/>
+        <result property="updateTime" column="updatetime"/>
+    </resultMap>
+
+    <sql id="bannerColumns">
+        banner_id,banner_type,banner_pictureurl,banner_linkmode,banner_linkurl,banner_goodsid,banner_goodsname,banner_categoryid,banner_categoryname,banner_status,createtime,updatetime
+    </sql>
+
+    <select id="selectBannerCount" resultType="java.lang.Integer">
+        select count(banner_id) from banner
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                banner_pictureurl like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectBannerListByPage" resultMap="banner">
+        select <include refid="bannerColumns"/> from banner
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                banner_pictureurl like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+        order by banner_id
+        limit #{offset},#{rows}
+    </select>
+
+    <select id="selectBannerById" resultMap="banner">
+        select <include refid="bannerColumns"/> from banner where banner_id = #{id}
+    </select>
+
+    <insert id="insertBanner" parameterType="com.study.myshop.po.BannerPO"
+            useGeneratedKeys="true" keyProperty="bannerId">
+        insert into banner(banner_type,banner_pictureurl,banner_linkmode,banner_linkurl,banner_goodsid,banner_goodsname,banner_categoryid,banner_categoryname,banner_status, createtime, updatetime)
+        values (#{bannerType},#{bannerPictureurl},#{bannerLinkmode},#{bannerLinkurl},#{bannerGoodsid},#{bannerGoodsname},#{bannerCategoryid},#{bannerCategoryname},#{bannerStatus}, NOW(), NOW())
+    </insert>
+
+    <update id="updateBannerById" parameterType="com.study.myshop.po.BannerPO">
+        update banner
+        set             banner_type = #{bannerType},
+            banner_pictureurl = #{bannerPictureurl},
+            banner_linkmode = #{bannerLinkmode},
+            banner_linkurl = #{bannerLinkurl},
+            banner_goodsid = #{bannerGoodsid},
+            banner_goodsname = #{bannerGoodsname},
+            banner_categoryid = #{bannerCategoryid},
+            banner_categoryname = #{bannerCategoryname},
+            banner_status = #{bannerStatus},
+            updatetime = NOW()
+        where banner_id = #{bannerId}
+    </update>
+
+    <update id="deleteBannerById">
+        delete from banner where banner_id = #{id}
+    </update>
+
+</mapper>

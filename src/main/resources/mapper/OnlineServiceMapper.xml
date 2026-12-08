@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org/DTD Mapper 3.0"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.myshop.repository.OnlineServiceMapper">
+
+    <resultMap id="onlineService" type="com.study.myshop.po.OnlineServicePO">
+        <id property="serviceId" column="service_id"/>
+        <result property="serviceName" column="service_name"/>
+        <result property="serviceQq" column="service_qq"/>
+        <result property="servicePhone" column="service_phone"/>
+        <result property="serviceStatus" column="service_status"/>
+        <result property="createTime" column="createtime"/>
+        <result property="updateTime" column="updatetime"/>
+    </resultMap>
+
+    <sql id="onlineServiceColumns">
+        service_id,service_name,service_qq,service_phone,service_status,createtime,updatetime
+    </sql>
+
+    <select id="selectOnlineServiceCount" resultType="java.lang.Integer">
+        select count(service_id) from online_service
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                service_name like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectOnlineServiceListByPage" resultMap="onlineService">
+        select <include refid="onlineServiceColumns"/> from online_service
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                service_name like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+        order by service_id
+        limit #{offset},#{rows}
+    </select>
+
+    <select id="selectOnlineServiceById" resultMap="onlineService">
+        select <include refid="onlineServiceColumns"/> from online_service where service_id = #{id}
+    </select>
+
+    <insert id="insertOnlineService" parameterType="com.study.myshop.po.OnlineServicePO"
+            useGeneratedKeys="true" keyProperty="serviceId">
+        insert into online_service(service_name,service_qq,service_phone,service_status, createtime, updatetime)
+        values (#{serviceName},#{serviceQq},#{servicePhone},#{serviceStatus}, NOW(), NOW())
+    </insert>
+
+    <update id="updateOnlineServiceById" parameterType="com.study.myshop.po.OnlineServicePO">
+        update online_service
+        set             service_name = #{serviceName},
+            service_qq = #{serviceQq},
+            service_phone = #{servicePhone},
+            service_status = #{serviceStatus},
+            updatetime = NOW()
+        where service_id = #{serviceId}
+    </update>
+
+    <update id="deleteOnlineServiceById">
+        delete from online_service where service_id = #{id}
+    </update>
+
+</mapper>

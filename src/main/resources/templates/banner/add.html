@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('添加轮播管理')}"></head>
+<body>
+<section id="container">
+    <div th:replace="index/header::header"></div>
+    <div th:replace="index/sidebar::sidebar"></div>
+    <section id="main-content">
+        <section class="wrapper">
+            <h3><i class="fa fa-angle-right"></i>轮播管理</h3>
+            <div class="row">
+                <div class="col-md-12">
+                    <div th:replace="~{layout :: message}"></div>
+                    <div class="content-panel">
+                        <h4><i class="fa fa-angle-right"></i>添加轮播管理</h4>
+                        <hr/>
+                        <form class="form-horizontal style-form" th:action="@{/banner/save}" method="post">
+                            
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">轮播类型:</label>
+                                    <div class="col-sm-10">
+                                        <input name="bannerType" type="text" class="form-control" th:value="${entity != null ? entity.bannerType : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">图片地址:</label>
+                                    <div class="col-sm-10">
+                                        <input name="bannerPictureurl" type="text" class="form-control" th:value="${entity != null ? entity.bannerPictureurl : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">链接模式:</label>
+                                    <div class="col-sm-10">
+                                        <input name="bannerLinkmode" type="number" class="form-control" th:value="${entity != null ? entity.bannerLinkmode : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">跳转地址:</label>
+                                    <div class="col-sm-10">
+                                        <input name="bannerLinkurl" type="text" class="form-control" th:value="${entity != null ? entity.bannerLinkurl : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">商品编号:</label>
+                                    <div class="col-sm-10">
+                                        <input name="bannerGoodsid" type="number" class="form-control" th:value="${entity != null ? entity.bannerGoodsid : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">商品名称:</label>
+                                    <div class="col-sm-10">
+                                        <input name="bannerGoodsname" type="text" class="form-control" th:value="${entity != null ? entity.bannerGoodsname : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">分类编号:</label>
+                                    <div class="col-sm-10">
+                                        <input name="bannerCategoryid" type="number" class="form-control" th:value="${entity != null ? entity.bannerCategoryid : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">分类名称:</label>
+                                    <div class="col-sm-10">
+                                        <input name="bannerCategoryname" type="text" class="form-control" th:value="${entity != null ? entity.bannerCategoryname : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">状态:</label>
+                                    <div class="col-sm-10">
+                                        <input name="bannerStatus" type="number" class="form-control" th:value="${entity != null ? entity.bannerStatus : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                <div class="col-lg-12" style="text-align: right;">
+                                    <button type="submit" class="btn btn-primary">保存</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</section>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

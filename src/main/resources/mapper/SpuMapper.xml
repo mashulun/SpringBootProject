@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org/DTD Mapper 3.0"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.myshop.repository.SpuMapper">
+
+    <resultMap id="spu" type="com.study.myshop.po.SpuPO">
+        <id property="spuId" column="spu_id"/>
+        <result property="spuName" column="spu_name"/>
+        <result property="spuTitle" column="spu_title"/>
+        <result property="spuIntroduction" column="spu_introduction"/>
+        <result property="spuUnit" column="spu_unit"/>
+        <result property="spuSketchtype" column="spu_sketchtype"/>
+        <result property="spuSketch" column="spu_sketch"/>
+        <result property="spuSpecs" column="spu_specs"/>
+        <result property="spuSkutype" column="spu_skutype"/>
+        <result property="spuStatus" column="spu_status"/>
+        <result property="createtime" column="createtime"/>
+        <result property="updatetime" column="updatetime"/>
+        <result property="spuBrandId" column="spu_brand_id"/>
+    </resultMap>
+
+    <resultMap id="sku" type="com.study.myshop.po.SkuPO">
+        <id property="skuId" column="sku_id"/>
+        <result property="skuSpuId" column="sku_spu_id"/>
+        <result property="skuName" column="sku_name"/>
+        <result property="skuSpuattr" column="sku_spuattr"/>
+        <result property="skuPrice" column="sku_price"/>
+        <result property="skuOriginalprice" column="sku_originalprice"/>
+        <result property="skuCostprice" column="sku_costprice"/>
+        <result property="skuQuantity" column="sku_quantity"/>
+        <result property="sortno" column="sortno"/>
+        <result property="createtime" column="createtime"/>
+        <result property="updatetime" column="updatetime"/>
+        <result property="skuWarningQuantity" column="sku_warning_quantity"/>
+        <result property="skuMaxQuantity" column="sku_max_quantity"/>
+    </resultMap>
+
+    <sql id="spuColumns">
+        spu_id, spu_name, spu_title, spu_introduction, spu_unit, spu_sketchtype,
+        spu_sketch, spu_specs, spu_skutype, spu_status, createtime, updatetime, spu_brand_id
+    </sql>
+
+    <select id="selectSpuCount" resultType="java.lang.Integer">
+        select count(spu_id) from spu
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                spu_name like CONCAT('%', #{keyWords}, '%')
+                or spu_title like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectSpuListByPage" resultMap="spu">
+        select <include refid="spuColumns"/> from spu
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                spu_name like CONCAT('%', #{keyWords}, '%')
+                or spu_title like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+        order by spu_id
+        limit #{offset},#{rows}
+    </select>
+
+    <select id="selectSpuById" resultMap="spu">
+        select <include refid="spuColumns"/> from spu where spu_id = #{spuId}
+    </select>
+
+    <select id="selectSkuBySpuId" resultMap="sku">
+        select sku_id, sku_spu_id, sku_name, sku_spuattr, sku_price, sku_originalprice,
+               sku_costprice, sku_quantity, sortno, createtime, updatetime,
+               sku_warning_quantity, sku_max_quantity
+        from sku
+        where sku_spu_id = #{spuId}
+        order by sku_id
+        limit 1
+    </select>
+
+    <insert id="insertSpu" parameterType="com.study.myshop.vo.AddSpuVo"
+            useGeneratedKeys="true" keyProperty="spuVo.spuId">
+        insert into spu(spu_name, spu_title, spu_introduction, spu_unit, spu_sketchtype,
+                        spu_sketch, spu_specs, spu_skutype, spu_status, createtime, updatetime, spu_brand_id)
+        values (#{spuVo.spuName}, #{spuVo.spuTitle}, #{spuVo.spuIntroduction}, #{spuVo.spuUnit},
+                #{spuVo.spuSketchtype}, #{spuVo.spuSketch}, #{spuVo.spuSpecs}, #{spuVo.spuSkutype},
+                #{spuVo.spuStatus}, NOW(), NOW(), #{spuVo.spuBrandId})
+    </insert>
+
+    <insert id="insertSku" parameterType="com.study.myshop.vo.AddSpuVo">
+        insert into sku(sku_spu_id, sku_name, sku_spuattr, sku_price, sku_originalprice,
+                        sku_costprice, sku_quantity, sortno, createtime, updatetime,
+                        sku_warning_quantity, sku_max_quantity)
+        values (#{spuVo.spuId}, #{spuVo.skuName}, '[]', #{spuVo.skuPrice}, #{spuVo.skuOriginalprice},
+                #{spuVo.skuCostprice}, #{spuVo.skuQuantity}, 1, NOW(), NOW(),
+                #{spuVo.skuWarningQuantity}, #{spuVo.skuMaxQuantity})
+    </insert>
+
+    <update id="updateSpuById" parameterType="com.study.myshop.vo.AddSpuVo">
+        update spu
+        set spu_name = #{spuVo.spuName},
+            spu_title = #{spuVo.spuTitle},
+            spu_introduction = #{spuVo.spuIntroduction},
+            spu_unit = #{spuVo.spuUnit},
+            spu_sketchtype = #{spuVo.spuSketchtype},
+            spu_sketch = #{spuVo.spuSketch},
+            spu_specs = #{spuVo.spuSpecs},
+            spu_skutype = #{spuVo.spuSkutype},
+            spu_status = #{spuVo.spuStatus},
+            spu_brand_id = #{spuVo.spuBrandId},
+            updatetime = NOW()
+        where spu_id = #{spuVo.spuId}
+    </update>
+
+    <update id="updateSkuById" parameterType="com.study.myshop.vo.AddSpuVo">
+        update sku
+        set sku_name = #{spuVo.skuName},
+            sku_price = #{spuVo.skuPrice},
+            sku_originalprice = #{spuVo.skuOriginalprice},
+            sku_costprice = #{spuVo.skuCostprice},
+            sku_quantity = #{spuVo.skuQuantity},
+            sku_warning_quantity = #{spuVo.skuWarningQuantity},
+            sku_max_quantity = #{spuVo.skuMaxQuantity},
+            updatetime = NOW()
+        where sku_id = #{spuVo.skuId}
+    </update>
+
+    <delete id="deleteSkuBySpuId">
+        delete from sku where sku_spu_id = #{spuId}
+    </delete>
+
+    <delete id="deleteSpuById">
+        delete from spu where spu_id = #{spuId}
+    </delete>
+
+</mapper>

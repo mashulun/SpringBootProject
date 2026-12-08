@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org/DTD Mapper 3.0"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.myshop.repository.SpuAttrKeyMapper">
+
+    <resultMap id="spuAttrKey" type="com.study.myshop.po.SpuAttrKeyPO">
+        <id property="keyId" column="key_id"/>
+        <result property="keyName" column="key_name"/>
+        <result property="keyIssku" column="key_issku"/>
+        <result property="keyIshigh" column="key_ishigh"/>
+        <result property="createTime" column="createtime"/>
+        <result property="updateTime" column="updatetime"/>
+    </resultMap>
+
+    <sql id="spuAttrKeyColumns">
+        key_id,key_name,key_issku,key_ishigh,createtime,updatetime
+    </sql>
+
+    <select id="selectSpuAttrKeyCount" resultType="java.lang.Integer">
+        select count(key_id) from spu_attr_key
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                key_name like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectSpuAttrKeyListByPage" resultMap="spuAttrKey">
+        select <include refid="spuAttrKeyColumns"/> from spu_attr_key
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                key_name like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+        order by key_id
+        limit #{offset},#{rows}
+    </select>
+
+    <select id="selectSpuAttrKeyById" resultMap="spuAttrKey">
+        select <include refid="spuAttrKeyColumns"/> from spu_attr_key where key_id = #{id}
+    </select>
+
+    <insert id="insertSpuAttrKey" parameterType="com.study.myshop.po.SpuAttrKeyPO"
+            useGeneratedKeys="true" keyProperty="keyId">
+        insert into spu_attr_key(key_name,key_issku,key_ishigh, createtime, updatetime)
+        values (#{keyName},#{keyIssku},#{keyIshigh}, NOW(), NOW())
+    </insert>
+
+    <update id="updateSpuAttrKeyById" parameterType="com.study.myshop.po.SpuAttrKeyPO">
+        update spu_attr_key
+        set             key_name = #{keyName},
+            key_issku = #{keyIssku},
+            key_ishigh = #{keyIshigh},
+            updatetime = NOW()
+        where key_id = #{keyId}
+    </update>
+
+    <update id="deleteSpuAttrKeyById">
+        delete from spu_attr_key where key_id = #{id}
+    </update>
+
+</mapper>

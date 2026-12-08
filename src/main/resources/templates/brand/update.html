@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('修改品牌管理')}"></head>
+<body>
+<section id="container">
+    <div th:replace="index/header::header"></div>
+    <div th:replace="index/sidebar::sidebar"></div>
+    <section id="main-content">
+        <section class="wrapper">
+            <h3><i class="fa fa-angle-right"></i>品牌管理</h3>
+            <div class="row">
+                <div class="col-md-12">
+                    <div th:replace="~{layout :: message}"></div>
+                    <div class="content-panel">
+                        <h4><i class="fa fa-angle-right"></i>修改品牌管理</h4>
+                        <hr/>
+                        <form class="form-horizontal style-form" th:action="@{/brand/alter}" method="post">
+                            
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">编号:</label>
+                                    <div class="col-sm-10">
+                                        <input name="brandId" type="number" class="form-control" th:value="${entity.brandId}" readonly>
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">品牌名称:</label>
+                                    <div class="col-sm-10">
+                                        <input name="brandName" type="text" class="form-control" th:value="${entity != null ? entity.brandName : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">品牌介绍:</label>
+                                    <div class="col-sm-10">
+                                        <input name="brandIntroduction" type="text" class="form-control" th:value="${entity != null ? entity.brandIntroduction : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">品牌Logo地址:</label>
+                                    <div class="col-sm-10">
+                                        <input name="brandLogourl" type="text" class="form-control" th:value="${entity != null ? entity.brandLogourl : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">排序:</label>
+                                    <div class="col-sm-10">
+                                        <input name="sortno" type="number" class="form-control" th:value="${entity != null ? entity.sortno : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                <div class="col-lg-12" style="text-align: right;">
+                                    <button type="submit" class="btn btn-primary">保存</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</section>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

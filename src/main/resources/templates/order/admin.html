@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('订单信息')}"></head>
+<body>
+<section id="container">
+    <div th:replace="index/header::header"></div>
+    <div th:replace="index/sidebar::sidebar"></div>
+    <section id="main-content">
+        <section class="wrapper">
+            <h3><i class="fa fa-angle-right"></i>订单信息</h3>
+            <div class="row">
+                <div class="col-md-12 mt">
+                    <div th:replace="~{layout :: message}"></div>
+                    <div class="content-panel">
+                        <h4><i class="fa fa-angle-right"></i>订单列表</h4>
+                        <hr>
+                        <form class="form-inline" th:action="@{/order/admin}" method="get">
+                            <div class="form-group">
+                                <input name="keyWords" th:value="${pageData.keyWords}" type="text" class="form-control" placeholder="订单号/支付单号">
+                                <button type="submit" class="btn btn-theme">检索</button>
+                            </div>
+                        </form>
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th>#</th><th>订单号</th><th>状态</th><th>商品金额</th>
+                                <th>运费</th><th>实付金额</th><th>支付方式</th><th>创建时间</th><th>操作</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item,stat:${pageData.list}">
+                                <td th:text="${stat.count}"></td>
+                                <td th:text="${item.orderNo}"></td>
+                                <td>
+                                    <span th:switch="${item.orderStatus}">
+                                        <span th:case="0">已下单</span>
+                                        <span th:case="2">已付款</span>
+                                        <span th:case="4">已配货</span>
+                                        <span th:case="6">已发货</span>
+                                        <span th:case="8">已收货</span>
+                                        <span th:case="10">已评价</span>
+                                        <span th:case="30">退款中</span>
+                                        <span th:case="32">已退款</span>
+                                        <span th:case="34">退款失败</span>
+                                        <span th:case="40">已取消</span>
+                                        <span th:case="*">未知状态</span>
+                                    </span>
+                                </td>
+                                <td th:text="${item.orderSpuamount}"></td>
+                                <td th:text="${item.orderExpressfee}"></td>
+                                <td th:text="${item.orderPayamount}"></td>
+                                <td th:text="${item.orderPaymode == 0 ? '支付宝' : (item.orderPaymode == 1 ? '微信' : '其他')}"></td>
+                                <td th:text="${item.createtime}"></td>
+                                <td>
+                                    <a class="btn btn-primary btn-xs" th:href="@{/order/update(id=${item.id})}">查看详情/修改状态</a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div style="text-align: center;">
+                            <a class="btn btn-default" th:href="@{/order/admin(keyWords=${pageData.keyWords},page=1)}">首页</a>
+                            <a th:if="${pageData.page > 1}" class="btn btn-default" th:href="@{/order/admin(keyWords=${pageData.keyWords},page=${pageData.page - 1})}">上一页</a>
+                            <span th:unless="${pageData.page > 1}" class="btn btn-default disabled">上一页</span>
+                            <a th:if="${pageData.page < pageData.allPage}" class="btn btn-default" th:href="@{/order/admin(keyWords=${pageData.keyWords},page=${pageData.page + 1})}">下一页</a>
+                            <span th:unless="${pageData.page < pageData.allPage}" class="btn btn-default disabled">下一页</span>
+                            <a class="btn btn-default" th:href="@{/order/admin(keyWords=${pageData.keyWords},page=${pageData.allPage})}">末页</a>
+                            <span class="label label-default" th:text="'第 ' + ${pageData.page} + ' / ' + ${pageData.allPage} + ' 页'"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</section>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

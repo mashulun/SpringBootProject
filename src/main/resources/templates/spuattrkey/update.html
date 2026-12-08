@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('修改属性键管理')}"></head>
+<body>
+<section id="container">
+    <div th:replace="index/header::header"></div>
+    <div th:replace="index/sidebar::sidebar"></div>
+    <section id="main-content">
+        <section class="wrapper">
+            <h3><i class="fa fa-angle-right"></i>属性键管理</h3>
+            <div class="row">
+                <div class="col-md-12">
+                    <div th:replace="~{layout :: message}"></div>
+                    <div class="content-panel">
+                        <h4><i class="fa fa-angle-right"></i>修改属性键管理</h4>
+                        <hr/>
+                        <form class="form-horizontal style-form" th:action="@{/spuattrkey/alter}" method="post">
+                            
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">编号:</label>
+                                    <div class="col-sm-10">
+                                        <input name="keyId" type="number" class="form-control" th:value="${entity.keyId}" readonly>
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">属性键名称:</label>
+                                    <div class="col-sm-10">
+                                        <input name="keyName" type="text" class="form-control" th:value="${entity != null ? entity.keyName : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">是否SKU规格:</label>
+                                    <div class="col-sm-10">
+                                        <input name="keyIssku" type="number" class="form-control" th:value="${entity != null ? entity.keyIssku : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">是否高级属性:</label>
+                                    <div class="col-sm-10">
+                                        <input name="keyIshigh" type="number" class="form-control" th:value="${entity != null ? entity.keyIshigh : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                <div class="col-lg-12" style="text-align: right;">
+                                    <button type="submit" class="btn btn-primary">保存</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</section>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org/DTD Mapper 3.0"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.myshop.repository.BrandMapper">
+
+    <resultMap id="brand" type="com.study.myshop.po.BrandPO">
+        <id property="brandId" column="brand_id"/>
+        <result property="brandName" column="brand_name"/>
+        <result property="brandIntroduction" column="brand_introduction"/>
+        <result property="brandLogourl" column="brand_logourl"/>
+        <result property="sortno" column="sortno"/>
+        <result property="createTime" column="createtime"/>
+        <result property="updateTime" column="updatetime"/>
+    </resultMap>
+
+    <sql id="brandColumns">
+        brand_id,brand_name,brand_introduction,brand_logourl,sortno,createtime,updatetime
+    </sql>
+
+    <select id="selectBrandCount" resultType="java.lang.Integer">
+        select count(brand_id) from brand
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                brand_name like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectBrandListByPage" resultMap="brand">
+        select <include refid="brandColumns"/> from brand
+        <where>
+            <if test="keyWords!=null and keyWords!=''">
+                brand_name like CONCAT('%', #{keyWords}, '%')
+            </if>
+        </where>
+        order by brand_id
+        limit #{offset},#{rows}
+    </select>
+
+    <select id="selectBrandById" resultMap="brand">
+        select <include refid="brandColumns"/> from brand where brand_id = #{id}
+    </select>
+
+    <insert id="insertBrand" parameterType="com.study.myshop.po.BrandPO"
+            useGeneratedKeys="true" keyProperty="brandId">
+        insert into brand(brand_name,brand_introduction,brand_logourl,sortno, createtime, updatetime)
+        values (#{brandName},#{brandIntroduction},#{brandLogourl},#{sortno}, NOW(), NOW())
+    </insert>
+
+    <update id="updateBrandById" parameterType="com.study.myshop.po.BrandPO">
+        update brand
+        set             brand_name = #{brandName},
+            brand_introduction = #{brandIntroduction},
+            brand_logourl = #{brandLogourl},
+            sortno = #{sortno},
+            updatetime = NOW()
+        where brand_id = #{brandId}
+    </update>
+
+    <update id="deleteBrandById">
+        delete from brand where brand_id = #{id}
+    </update>
+
+    <select id="selectAllBrands" resultMap="brand">
+        select brand_id, brand_name, brand_introduction, brand_logourl, sortno, createtime, updatetime
+        from brand
+        order by brand_id
+    </select>
+
+</mapper>

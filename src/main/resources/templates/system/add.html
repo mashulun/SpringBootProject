@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('添加系统设置')}"></head>
+<body>
+<section id="container">
+    <div th:replace="index/header::header"></div>
+    <div th:replace="index/sidebar::sidebar"></div>
+    <section id="main-content">
+        <section class="wrapper">
+            <h3><i class="fa fa-angle-right"></i>系统设置</h3>
+            <div class="row">
+                <div class="col-md-12">
+                    <div th:replace="~{layout :: message}"></div>
+                    <div class="content-panel">
+                        <h4><i class="fa fa-angle-right"></i>添加系统设置</h4>
+                        <hr/>
+                        <form class="form-horizontal style-form" th:action="@{/system/save}" method="post">
+                            
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">配置键:</label>
+                                    <div class="col-sm-10">
+                                        <input name="settingKey" type="text" class="form-control" th:value="${entity != null ? entity.settingKey : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">配置值:</label>
+                                    <div class="col-sm-10">
+                                        <input name="settingValue" type="text" class="form-control" th:value="${entity != null ? entity.settingValue : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                    <label class="col-sm-2 control-label">配置说明:</label>
+                                    <div class="col-sm-10">
+                                        <input name="settingDesc" type="text" class="form-control" th:value="${entity != null ? entity.settingDesc : ''}">
+                                    </div>
+                                </div>
+                            <div class="form-group">
+                                <div class="col-lg-12" style="text-align: right;">
+                                    <button type="submit" class="btn btn-primary">保存</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</section>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>
