@@ -16,44 +16,25 @@ DROP TABLE IF EXISTS `permission`;
 
 /*管理员表*/
 CREATE TABLE `admin` (
-  `admin_id` int(11) NOT NULL AUTO_INCREMENT,
-  `admin_name` varchar(50) ,
+  `admin_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '管理员id',
+  `admin_name` varchar(50) COMMENT '管理员账号',
   `admin_pass` varchar(255) COMMENT '这个加密之前的密码是admin',
-  `admin_nickname` varchar(50),
-  `admin_status` int(11) DEFAULT '1',
+  `admin_nickname` varchar(50) COMMENT '管理员昵称',
+  `admin_status` int(11) DEFAULT '1' COMMENT '状态 1启用 0停用',
   PRIMARY KEY (`admin_id`)
-);
+) COMMENT='管理员表';
 /*默认数据*/
 insert  into `admin` values
 (1,'admin','$2a$10$3UijsDJW0JbUrtOn0OaKXO0dS8q0sONCLP8gv7n05m7UJEVzWhEk2','admin',1),
 (2,'xxx','$2a$10$4NsX/6du7q0BHB1JCNnapelqX3KDuOS9.LrVrqCrqcjpNtS2vtd4a','xxx',1),
 (3,'yyy','$2a$10$bQdUBB6Ug/dpUzdTmFRd/.pbkgDRc1QhDVpusCKul3vTYPQ9jP7T2','yyy',1);
 
-/*客户信息表*/
-CREATE TABLE `customer` (
-  `customer_id` int(11) NOT NULL AUTO_INCREMENT,
-  `customer_name` varchar(50) NOT NULL COMMENT '客户姓名',
-  `customer_phone` varchar(20) COMMENT '联系电话',
-  `customer_email` varchar(100) COMMENT '邮箱',
-  `customer_address` varchar(255) COMMENT '地址',
-  `customer_avatar` varchar(255) COMMENT '客户形象图片地址',
-  `customer_status` int(11) DEFAULT '1' COMMENT '1正常 0停用',
-  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  PRIMARY KEY (`customer_id`)
-);
-/*默认数据*/
-insert into `customer` values
-(1,'张伟','13800000001','zhangwei@example.com','北京市朝阳区','/assets/img/ui-sam.jpg',1,NOW()),
-(2,'李娜','13800000002','lina@example.com','上海市浦东新区','/assets/img/ui-zac.jpg',1,NOW()),
-(3,'王强','13800000003','wangqiang@example.com','广州市天河区','/assets/img/ui-divya.jpg',1,NOW());
-
-
 /*身份角色表*/
 CREATE TABLE `role` (
-  `role_id` int(11) NOT NULL AUTO_INCREMENT,
-  `role_name` varchar(50),
+  `role_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '角色id',
+  `role_name` varchar(50) COMMENT '角色名称',
   PRIMARY KEY (`role_id`)
-);
+) COMMENT='角色表';
 /*默认数据*/
 insert  into `role` values
 (1,'系统管理员'),(2,'IT管理员'),(3,'总经理'),(4,'业务分管副总经理'),
@@ -66,13 +47,13 @@ insert  into `role` values
 
 /*管理员-角色参照表*/
 CREATE TABLE `admin_role` (
-  `admin_id` int(11),
-  `role_id` int(11),
+  `admin_id` int(11) COMMENT '管理员id',
+  `role_id` int(11) COMMENT '角色id',
   KEY `role_id` (`role_id`),
   KEY `admin_id` (`admin_id`),
   CONSTRAINT `admin_role_ibfk_1` FOREIGN KEY (`role_id`) REFERENCES `role` (`role_id`),
   CONSTRAINT `admin_role_ibfk_2` FOREIGN KEY (`admin_id`) REFERENCES `admin` (`admin_id`)
-);
+) COMMENT='管理员角色关联表';
 /*默认数据*/
 insert  into `admin_role`  values
 (1,1),(2,5),(2,6),(2,7),(3,15);
@@ -81,12 +62,12 @@ insert  into `admin_role`  values
 
 /*菜单表*/
 CREATE TABLE `menu` (
-  `menu_id` int(11) NOT NULL AUTO_INCREMENT,
-  `menu_name` varchar(50),
-  `menu_url` varchar(255),
-  `pid` int(11),
+  `menu_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '菜单id',
+  `menu_name` varchar(50) COMMENT '菜单名称',
+  `menu_url` varchar(255) COMMENT '菜单访问地址',
+  `pid` int(11) COMMENT '父菜单id',
   PRIMARY KEY (`menu_id`)
-);
+) COMMENT='菜单表';
 /*默认数据*/
 insert  into `menu` values
 (1,'人事管理','',NULL),
@@ -119,10 +100,10 @@ insert  into `menu` values
 
 /*功能操作表*/
 CREATE TABLE `operate` (
-  `operate_id` int(11) NOT NULL AUTO_INCREMENT,
-  `operate_name` varchar(255),
-  `operate_url` varchar(255),
-  PRIMARY KEY (`operate_id`));
+  `operate_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '操作项id',
+  `operate_name` varchar(255) COMMENT '操作项名称',
+  `operate_url` varchar(255) COMMENT '操作项访问地址',
+  PRIMARY KEY (`operate_id`)) COMMENT='操作项表';
 /*默认数据*/
 insert  into `operate` values
 (7,'员工管理','/admin/admin'),(8,'角色管理','/role/admin'),
@@ -166,11 +147,11 @@ insert  into `operate` values
 
 /*权限表*/
 CREATE TABLE `permission` (
-  `permission_id` int(11) NOT NULL AUTO_INCREMENT,
-  `permission_name` varchar(50),
-  `pid` int(11),
+  `permission_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '权限id',
+  `permission_name` varchar(50) COMMENT '权限名称',
+  `pid` int(11) COMMENT '父权限id',
   PRIMARY KEY (`permission_id`)
-);
+) COMMENT='权限表';
 /*默认数据*/
 insert  into `permission` values
 (1,'人事管理',NULL),(2,'客户管理',NULL),
@@ -195,13 +176,13 @@ insert  into `permission` values
 
 /*权限-菜单参照表*/
 CREATE TABLE `permission_menu` (
-  `permission_id` int(11),
-  `menu_id` int(11),
+  `permission_id` int(11) COMMENT '权限id',
+  `menu_id` int(11) COMMENT '菜单id',
   KEY `permission_id` (`permission_id`),
   KEY `menu_id` (`menu_id`),
   CONSTRAINT `permission_menu_ibfk_1` FOREIGN KEY (`permission_id`) REFERENCES `permission` (`permission_id`),
   CONSTRAINT `permission_menu_ibfk_2` FOREIGN KEY (`menu_id`) REFERENCES `menu` (`menu_id`)
-);
+) COMMENT='权限菜单关联表';
 /*默认数据*/
 insert  into `permission_menu` values
 (1,1),(2,2),(3,3),(4,4),(5,5),(6,6),(7,7),(8,8),(9,9),(10,10),
@@ -212,13 +193,13 @@ insert  into `permission_menu` values
 
 /*身份-权限参照表*/
 CREATE TABLE `role_permission` (
-  `role_id` int(11),
-  `permission_id` int(11),
+  `role_id` int(11) COMMENT '角色id',
+  `permission_id` int(11) COMMENT '权限id',
   KEY `role_id` (`role_id`),
   KEY `permission_id` (`permission_id`),
   CONSTRAINT `role_permission_ibfk_1` FOREIGN KEY (`role_id`) REFERENCES `role` (`role_id`),
   CONSTRAINT `role_permission_ibfk_2` FOREIGN KEY (`permission_id`) REFERENCES `permission` (`permission_id`)
-);
+) COMMENT='角色权限关联表';
 /*默认数据*/
 insert  into `role_permission` values
 (1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(1,9),(1,10),
@@ -233,13 +214,13 @@ insert  into `role_permission` values
 
 /*权限-功能参照表*/
 CREATE TABLE `permission_operate` (
-  `permission_id` int(11),
-  `operate_id` int(11),
+  `permission_id` int(11) COMMENT '权限id',
+  `operate_id` int(11) COMMENT '操作项id',
   KEY `permission_id` (`permission_id`),
   KEY `operate_id` (`operate_id`),
   CONSTRAINT `permission_operate_ibfk_1` FOREIGN KEY (`permission_id`) REFERENCES `permission` (`permission_id`),
   CONSTRAINT `permission_operate_ibfk_2` FOREIGN KEY (`operate_id`) REFERENCES `operate` (`operate_id`)
-);
+) COMMENT='权限操作项关联表';
 /*默认数据*/
 insert  into `permission_operate` values
 (7,7),(8,8),(9,9),(10,10),(11,11),(12,12),(13,13),(14,14),(15,15),
@@ -261,17 +242,17 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- Table structure for user_favorite
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `user_favorite` (
-  `ufavor_id` int(11) NOT NULL AUTO_INCREMENT,
-  `ufavor_name` varchar(30) NOT NULL,
-  `ufavor_thumburl` varchar(255),
-  `ufavor_price` decimal(10,2) NOT NULL,
-  `createtime` date NOT NULL,
-  `updatetime` date,
-  `ufavor_sku` varchar(255) NOT NULL,
-  `ufavor_spu_id` int(11) NOT NULL,
-  `ufavor_user_id` int(11) NOT NULL,
+  `ufavor_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '收藏id',
+  `ufavor_name` varchar(30) NOT NULL COMMENT '商品名称',
+  `ufavor_thumburl` varchar(255) COMMENT '商品缩略图地址',
+  `ufavor_price` decimal(10,2) NOT NULL COMMENT '收藏时商品价格',
+  `createtime` date NOT NULL COMMENT '创建时间',
+  `updatetime` date COMMENT '更新时间',
+  `ufavor_sku` varchar(255) NOT NULL COMMENT '商品规格快照',
+  `ufavor_spu_id` int(11) NOT NULL COMMENT '商品id',
+  `ufavor_user_id` int(11) NOT NULL COMMENT '用户id',
   PRIMARY KEY (`ufavor_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户收藏表';
 
 -- ----------------------------
 -- Records of user_favorite
@@ -282,7 +263,7 @@ CREATE TABLE IF NOT EXISTS `user_favorite` (
 -- Table structure for user
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `user` (
-  `user_id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '用户id',
   `user_name` varchar(30) NOT NULL COMMENT '用户昵称',
   `user_avatarurl` varchar(255) COMMENT '用户头像',
   `user_phone` varchar(11) COMMENT '手机号',
@@ -305,7 +286,7 @@ CREATE TABLE IF NOT EXISTS `user` (
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `user_name` (`user_name`),
   UNIQUE KEY `user_phone` (`user_phone`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
 
 -- ----------------------------
 -- Records of user
@@ -322,7 +303,7 @@ INSERT IGNORE INTO `user` VALUES ('7', 'sansoy', null, '13917703935', null, '4f5
 -- Table structure for user_address
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `user_address` (
-  `uaddr_id` int(11) NOT NULL AUTO_INCREMENT,
+  `uaddr_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '收货地址id',
   `uaddr_name` varchar(30) NOT NULL COMMENT '收货人名称',
   `uaddr_phone` varchar(11) NOT NULL COMMENT '收货人手机号',
   `uaddr_province` varchar(20) NOT NULL COMMENT '省份/自治区/直辖市',
@@ -337,7 +318,7 @@ CREATE TABLE IF NOT EXISTS `user_address` (
   PRIMARY KEY (`uaddr_id`),
   KEY `user_address_uaddr_user_id_5d212d8e_fk_user_id` (`uaddr_user_id`),
   CONSTRAINT `user_address_uaddr_user_id_5d212d8e_fk_user_id` FOREIGN KEY (`uaddr_user_id`) REFERENCES `user` (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户收货地址表';
 
 -- ----------------------------
 -- Records of user_address
@@ -352,22 +333,22 @@ INSERT IGNORE INTO `user_address` VALUES ('11', '李逵', '13432343234', '河北
 -- Table structure for spu_comment
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `spu_comment` (
-  `scomm_id` int(11) NOT NULL AUTO_INCREMENT,
-  `scomm_score` double NOT NULL,
-  `scomm_content` varchar(500) NOT NULL,
-  `scomm_photourls` longtext,
-  `scomm_likes` int(11) NOT NULL,
-  `scomm_status` tinyint(1) NOT NULL,
-  `createtime` date NOT NULL,
-  `updatetime` date,
-  `scomm_orderno_id` int(11) NOT NULL,
-  `scomm_spu_id` int(11) NOT NULL,
-  `scomm_user_id` int(11) NOT NULL,
-  `scomm_spu_sku` varchar(255),
-  `scomm_user_name` varchar(255),
-  `scomm_user_avatarurl` varchar(255),
+  `scomm_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '商品评论id',
+  `scomm_score` double NOT NULL COMMENT '商品评分',
+  `scomm_content` varchar(500) NOT NULL COMMENT '评论内容',
+  `scomm_photourls` longtext COMMENT '评论晒图地址集合',
+  `scomm_likes` int(11) NOT NULL COMMENT '点赞数',
+  `scomm_status` tinyint(1) NOT NULL COMMENT '评论状态',
+  `createtime` date NOT NULL COMMENT '创建时间',
+  `updatetime` date COMMENT '更新时间',
+  `scomm_orderno_id` int(11) NOT NULL COMMENT '订单id',
+  `scomm_spu_id` int(11) NOT NULL COMMENT '商品id',
+  `scomm_user_id` int(11) NOT NULL COMMENT '用户id',
+  `scomm_spu_sku` varchar(255) COMMENT '商品规格',
+  `scomm_user_name` varchar(255) COMMENT '用户昵称',
+  `scomm_user_avatarurl` varchar(255) COMMENT '用户头像地址',
   PRIMARY KEY (`scomm_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品评论表';
 
 -- ----------------------------
 -- Records of spu_comment
@@ -378,14 +359,14 @@ CREATE TABLE IF NOT EXISTS `spu_comment` (
 -- Table structure for spu_banner
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `spu_banner` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `spu_banner_name` varchar(20) NOT NULL,
-  `spu_banner_urls` longtext NOT NULL,
-  `createtime` date NOT NULL,
-  `updatetime` date,
-  `spu_banner_spu_id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '商品轮播图id',
+  `spu_banner_name` varchar(20) NOT NULL COMMENT '轮播图名称',
+  `spu_banner_urls` longtext NOT NULL COMMENT '轮播图片地址集合',
+  `createtime` date NOT NULL COMMENT '创建时间',
+  `updatetime` date COMMENT '更新时间',
+  `spu_banner_spu_id` int(11) NOT NULL COMMENT '商品id',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品轮播图表';
 
 -- ----------------------------
 -- Records of spu_banner
@@ -396,12 +377,12 @@ CREATE TABLE IF NOT EXISTS `spu_banner` (
 -- Table structure for spu_attr_value_spus
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `spu_attr_value_spus` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `spu_attr_value_id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '主键id',
+  `spu_attr_value_id` int(11) NOT NULL COMMENT '属性值id',
   `spu_attr_imgs` varchar(1000) COMMENT 'SPU和属性值关系的图片，应对每个商品不同属性的图片显示',
-  `spu_id` bigint(11) NOT NULL,
+  `spu_id` bigint(11) NOT NULL COMMENT '商品id',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品属性值关联表';
 
 -- ----------------------------
 -- Records of spu_attr_value_spus
@@ -1605,13 +1586,13 @@ INSERT IGNORE INTO `spu_attr_value_spus` VALUES ('2436', '17575', '[\"group1/M00
 -- Table structure for spu_attr_value
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `spu_attr_value` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `value_name` varchar(200) NOT NULL,
-  `createtime` date NOT NULL,
-  `updatetime` date,
-  `value_attr_key_id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '属性值id',
+  `value_name` varchar(200) NOT NULL COMMENT '属性值名称',
+  `createtime` date NOT NULL COMMENT '创建时间',
+  `updatetime` date COMMENT '更新时间',
+  `value_attr_key_id` int(11) NOT NULL COMMENT '属性键id',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品属性值表';
 
 -- ----------------------------
 -- Records of spu_attr_value
@@ -11323,14 +11304,14 @@ INSERT IGNORE INTO `spu_attr_value` VALUES ('18625', 'Web前端开发课程', '2
 -- Table structure for spu_attr_key
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `spu_attr_key` (
-  `key_id` int(11) NOT NULL AUTO_INCREMENT,
-  `key_name` varchar(20) NOT NULL,
+  `key_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '属性键id',
+  `key_name` varchar(20) NOT NULL COMMENT '属性键名称',
   `key_issku` tinyint(4) DEFAULT '0' COMMENT '是或否是规格属性',
   `key_ishigh` tinyint(4) DEFAULT '0' COMMENT '是否是高级属性',
-  `createtime` date NOT NULL,
-  `updatetime` date,
+  `createtime` date NOT NULL COMMENT '创建时间',
+  `updatetime` date COMMENT '更新时间',
   PRIMARY KEY (`key_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品属性键表';
 
 -- ----------------------------
 -- Records of spu_attr_key
@@ -13092,17 +13073,17 @@ INSERT IGNORE INTO `spu_attr_key` VALUES ('3474', '课程类型', '1', '1', '202
 -- Table structure for category
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `category` (
-  `cate_id` int(11) NOT NULL AUTO_INCREMENT,
-  `cate_name` varchar(30) NOT NULL,
-  `cate_sort` int(11),
-  `createtime` date NOT NULL,
-  `updatetime` date,
-  `cate_channel` text,
-  `cate_parentid` int(11),
+  `cate_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '分类id',
+  `cate_name` varchar(30) NOT NULL COMMENT '分类名称',
+  `cate_sort` int(11) COMMENT '排序号',
+  `createtime` date NOT NULL COMMENT '创建时间',
+  `updatetime` date COMMENT '更新时间',
+  `cate_channel` text COMMENT '频道信息',
+  `cate_parentid` int(11) COMMENT '父分类id',
   PRIMARY KEY (`cate_id`),
   KEY `category_parent_id_6d39ea7f_fk_category_id` (`cate_parentid`),
   CONSTRAINT `category_parent_id_6d39ea7f_fk_category_id` FOREIGN KEY (`cate_parentid`) REFERENCES `category` (`cate_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品分类表';
 
 -- ----------------------------
 -- Records of category
@@ -14917,15 +14898,15 @@ INSERT IGNORE INTO `category` VALUES ('1919', '测试分类3', '33', '2020-12-30
 -- Table structure for spu_attr_key_categories
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `spu_attr_key_categories` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `spu_attr_key_id` int(11) NOT NULL,
-  `category_id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '主键id',
+  `spu_attr_key_id` int(11) NOT NULL COMMENT '属性键id',
+  `category_id` int(11) NOT NULL COMMENT '分类id',
   PRIMARY KEY (`id`),
   UNIQUE KEY `spu_attr_key_categories_spu_attr_key_id_category_71e991bd_uniq` (`spu_attr_key_id`,`category_id`),
   KEY `spu_attr_key_categories_category_id_7bce1f55_fk_category_id` (`category_id`),
   CONSTRAINT `spu_attr_key_categor_spu_attr_key_id_d5f86aa5_fk_spu_attr_` FOREIGN KEY (`spu_attr_key_id`) REFERENCES `spu_attr_key` (`key_id`),
   CONSTRAINT `spu_attr_key_categories_category_id_7bce1f55_fk_category_id` FOREIGN KEY (`category_id`) REFERENCES `category` (`cate_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='属性键分类关联表';
 
 -- ----------------------------
 -- Records of spu_attr_key_categories
@@ -18198,7 +18179,7 @@ INSERT IGNORE INTO `spu_attr_key_categories` VALUES ('7180', '3473', '162');
 -- Table structure for spu
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `spu` (
-  `spu_id` bigint(11) NOT NULL AUTO_INCREMENT,
+  `spu_id` bigint(11) NOT NULL AUTO_INCREMENT COMMENT '商品id',
   `spu_name` varchar(30) NOT NULL COMMENT '商品名称',
   `spu_title` varchar(255) NOT NULL COMMENT '商品标题',
   `spu_introduction` text COMMENT '商品介绍',
@@ -18212,7 +18193,7 @@ CREATE TABLE IF NOT EXISTS `spu` (
   `updatetime` date COMMENT '更新时间',
   `spu_brand_id` int(11) COMMENT '商品品牌id',
   PRIMARY KEY (`spu_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品SPU表';
 
 -- ----------------------------
 -- Records of spu
@@ -18318,22 +18299,22 @@ INSERT IGNORE INTO `spu` VALUES ('152', '测试商品1', '测试商品1的标题
 -- Table structure for sku
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `sku` (
-  `sku_id` int(11) NOT NULL AUTO_INCREMENT,
-  `sku_spu_id` bigint(11) NOT NULL,
-  `sku_name` varchar(500) NOT NULL,
+  `sku_id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'SKU id',
+  `sku_spu_id` bigint(11) NOT NULL COMMENT '商品id',
+  `sku_name` varchar(500) NOT NULL COMMENT 'SKU名称',
   `sku_spuattr` varchar(500) NOT NULL COMMENT '[{"key_id":1,"key_name":"颜色","value_id":1,"value_name":"深海极蓝"}]',
-  `sku_price` decimal(10,2),
-  `sku_originalprice` decimal(10,2),
-  `sku_costprice` decimal(10,2),
-  `sku_quantity` int(11),
-  `sortno` int(11),
-  `createtime` date NOT NULL,
-  `updatetime` date,
-  `sku_warning_quantity` int(255),
-  `sku_max_quantity` int(255),
+  `sku_price` decimal(10,2) COMMENT '销售价',
+  `sku_originalprice` decimal(10,2) COMMENT '原价',
+  `sku_costprice` decimal(10,2) COMMENT '成本价',
+  `sku_quantity` int(11) COMMENT '库存数量',
+  `sortno` int(11) COMMENT '排序号',
+  `createtime` date NOT NULL COMMENT '创建时间',
+  `updatetime` date COMMENT '更新时间',
+  `sku_warning_quantity` int(255) COMMENT '库存预警阈值',
+  `sku_max_quantity` int(255) COMMENT '最大库存数量',
   PRIMARY KEY (`sku_id`),
   KEY `sku_sku_spu_id_4b5b63ef_fk_spu_id` (`sku_spu_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品SKU表';
 
 -- ----------------------------
 -- Records of sku
@@ -18358,13 +18339,13 @@ INSERT IGNORE INTO `sku` VALUES ('21', '17', '荣耀Play4T Pro 蓝水翡翠 全�
 -- Table structure for regions
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `regions` (
-  `region_id` int(11) NOT NULL,
-  `region_name` varchar(40),
-  `region_parentid` int(11),
+  `region_id` int(11) NOT NULL COMMENT '区域id',
+  `region_name` varchar(40) COMMENT '区域名称',
+  `region_parentid` int(11) COMMENT '父区域id',
   PRIMARY KEY (`region_id`),
   KEY `FK_CHINA_REFERENCE_CHINA` (`region_parentid`),
   CONSTRAINT `regions_ibfk_1` FOREIGN KEY (`region_parentid`) REFERENCES `regions` (`region_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='行政区域表';
 
 -- ----------------------------
 -- Records of regions
@@ -21930,7 +21911,7 @@ INSERT IGNORE INTO `regions` VALUES ('991400', '第十四师', '990000');
 -- Table structure for order
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `order` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '订单id',
   `order_no` varchar(255) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL COMMENT '订单号',
   `order_status` int(11) NOT NULL COMMENT '订单状态 0.已下单 2.已付款 4.已配货 6.已发货 8.已收货 10.已评价 30.退款中 32.已退款 34.退款失败 40.已取消',
   `order_spuamount` decimal(10,2) NOT NULL COMMENT '商品总金额',
@@ -21950,7 +21931,7 @@ CREATE TABLE IF NOT EXISTS `order` (
   UNIQUE KEY `order_no` (`order_no`),
   KEY `order_order_user_id_a296577c_fk_user_id` (`order_user_id`),
   CONSTRAINT `order_order_user_id_a296577c_fk_user_id` FOREIGN KEY (`order_user_id`) REFERENCES `user` (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单表';
 
 -- ----------------------------
 -- Records of order
@@ -21969,7 +21950,7 @@ INSERT IGNORE INTO `order` VALUES ('39', 'Fri Jan 29 11:20:10 CST 2021u7t8598.0r
 -- Table structure for order_details
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `order_details` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '订单明细id',
   `odtails_name` varchar(50) NOT NULL COMMENT '商品名称',
   `odtails_thumburl` varchar(255) NOT NULL COMMENT '商品图片地址',
   `odtails_price` decimal(10,2) NOT NULL COMMENT '商品价格',
@@ -21987,7 +21968,7 @@ CREATE TABLE IF NOT EXISTS `order_details` (
   PRIMARY KEY (`id`),
   KEY `order_details_odtails_orderno_id_568ed58e_fk_order_id` (`odtails_orderno_id`),
   CONSTRAINT `order_details_odtails_orderno_id_568ed58e_fk_order_id` FOREIGN KEY (`odtails_orderno_id`) REFERENCES `order` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单明细表';
 
 -- ----------------------------
 -- Records of order_details
@@ -22016,7 +21997,7 @@ CREATE TABLE IF NOT EXISTS `order_address` (
   `address` varchar(100) NOT NULL COMMENT '详细地址',
   `updateTime` date COMMENT '更新时间',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单收货地址表';
 
 -- ----------------------------
 -- Records of order_address
@@ -22035,13 +22016,13 @@ INSERT IGNORE INTO `order_address` VALUES ('31', 'Fri Jan 29 11:20:10 CST 2021u7
 -- Table structure for china
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `china` (
-  `id` int(11) NOT NULL,
-  `name` varchar(40),
-  `pid` int(11),
+  `id` int(11) NOT NULL COMMENT '行政区划id',
+  `name` varchar(40) COMMENT '行政区划名称',
+  `pid` int(11) COMMENT '父级行政区划id',
   PRIMARY KEY (`id`),
   KEY `FK_CHINA_REFERENCE_CHINA` (`pid`),
   CONSTRAINT `china_ibfk_1` FOREIGN KEY (`pid`) REFERENCES `china` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='中国行政区划表';
 
 -- ----------------------------
 -- Records of china
@@ -25607,11 +25588,11 @@ INSERT IGNORE INTO `china` VALUES ('991400', '第十四师', '990000');
 -- Table structure for cate_spu
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `cate_spu` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `spu_id` bigint(11),
-  `cate_id` int(11),
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '主键id',
+  `spu_id` bigint(11) COMMENT '商品id',
+  `cate_id` int(11) COMMENT '分类id',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品分类关联表';
 
 -- ----------------------------
 -- Records of cate_spu
@@ -25774,20 +25755,20 @@ INSERT IGNORE INTO `cate_spu` VALUES ('307', '152', '133');
 -- Table structure for cart
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `cart` (
-  `car_id` int(11) NOT NULL AUTO_INCREMENT,
-  `cart_userid` int(11) NOT NULL,
-  `cart_spuid` int(11) NOT NULL,
-  `cart_skuid` int(11),
-  `cart_name` varchar(50) NOT NULL,
-  `cart_thumburl` varchar(255) NOT NULL,
-  `cart_price` decimal(10,2) NOT NULL,
-  `cart_count` int(11) NOT NULL,
-  `cart_checked` tinyint(1) NOT NULL,
-  `createtime` date NOT NULL,
-  `updatetime` date,
-  `cart_sku` text,
+  `car_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '购物车id',
+  `cart_userid` int(11) NOT NULL COMMENT '用户id',
+  `cart_spuid` int(11) NOT NULL COMMENT '商品id',
+  `cart_skuid` int(11) COMMENT 'SKU id',
+  `cart_name` varchar(50) NOT NULL COMMENT '商品名称',
+  `cart_thumburl` varchar(255) NOT NULL COMMENT '商品缩略图地址',
+  `cart_price` decimal(10,2) NOT NULL COMMENT '商品价格',
+  `cart_count` int(11) NOT NULL COMMENT '商品数量',
+  `cart_checked` tinyint(1) NOT NULL COMMENT '是否选中',
+  `createtime` date NOT NULL COMMENT '创建时间',
+  `updatetime` date COMMENT '更新时间',
+  `cart_sku` text COMMENT '商品规格快照',
   PRIMARY KEY (`car_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='购物车表';
 
 -- ----------------------------
 -- Records of cart
@@ -25799,8 +25780,8 @@ CREATE TABLE IF NOT EXISTS `cart` (
 -- Table structure for banner
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `banner` (
-  `banner_id` int(11) NOT NULL AUTO_INCREMENT,
-  `banner_type` varchar(10) NOT NULL,
+  `banner_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '轮播图id',
+  `banner_type` varchar(10) NOT NULL COMMENT '轮播图类型',
   `banner_pictureurl` varchar(255) NOT NULL COMMENT '图片地址',
   `banner_linkmode` tinyint(1) NOT NULL COMMENT '链接模式：1：指定url 2：商品详情 3:分类封面页面',
   `banner_linkurl` varchar(255) NOT NULL COMMENT '跳转指定的url',
@@ -25812,7 +25793,7 @@ CREATE TABLE IF NOT EXISTS `banner` (
   `createtime` date NOT NULL COMMENT '创建时间',
   `updatetime` date COMMENT '更新时间',
   PRIMARY KEY (`banner_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='首页轮播图表';
 
 -- ----------------------------
 -- Records of banner
@@ -25824,15 +25805,15 @@ CREATE TABLE IF NOT EXISTS `banner` (
 -- Table structure for brand
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `brand` (
-  `brand_id` int(11) NOT NULL AUTO_INCREMENT,
-  `brand_name` varchar(30) NOT NULL,
-  `brand_introduction` varchar(200),
-  `brand_logourl` varchar(255) NOT NULL,
-  `sortno` int(11),
-  `createtime` date,
-  `updatetime` date,
+  `brand_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '品牌id',
+  `brand_name` varchar(30) NOT NULL COMMENT '品牌名称',
+  `brand_introduction` varchar(200) COMMENT '品牌介绍',
+  `brand_logourl` varchar(255) NOT NULL COMMENT '品牌Logo地址',
+  `sortno` int(11) COMMENT '排序号',
+  `createtime` date COMMENT '创建时间',
+  `updatetime` date COMMENT '更新时间',
   PRIMARY KEY (`brand_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='品牌表';
 
 -- ----------------------------
 -- Records of brand
@@ -28831,15 +28812,15 @@ INSERT IGNORE INTO `brand` VALUES ('642584', '测试品牌1', '测试品牌', 'g
 -- Table structure for brand_categories
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `brand_categories` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `brand_id` int(11) NOT NULL,
-  `category_id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '主键id',
+  `brand_id` int(11) NOT NULL COMMENT '品牌id',
+  `category_id` int(11) NOT NULL COMMENT '分类id',
   PRIMARY KEY (`id`),
   UNIQUE KEY `brand_categories_brand_id_category_id_4238c589_uniq` (`brand_id`,`category_id`),
   KEY `brand_categories_category_id_81ed273e_fk_category_id` (`category_id`),
   CONSTRAINT `brand_categories_43321_fk_branid` FOREIGN KEY (`brand_id`) REFERENCES `brand` (`brand_id`),
   CONSTRAINT `brand_categories_43322_fk_cateid` FOREIGN KEY (`category_id`) REFERENCES `category` (`cate_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='品牌分类关联表';
 
 -- ----------------------------
 -- Records of brand_categories
@@ -34996,7 +34977,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 /* 在线客服、站点信息、系统设置模块表及权限 */
 
 CREATE TABLE IF NOT EXISTS `online_service` (
-  `service_id` int(11) NOT NULL AUTO_INCREMENT,
+  `service_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '客服id',
   `service_name` varchar(30) NOT NULL COMMENT '客服名称',
   `service_qq` varchar(30) DEFAULT NULL COMMENT '客服QQ',
   `service_phone` varchar(20) DEFAULT NULL COMMENT '客服电话',
@@ -35007,7 +34988,7 @@ CREATE TABLE IF NOT EXISTS `online_service` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='在线客服表';
 
 CREATE TABLE IF NOT EXISTS `website` (
-  `website_id` int(11) NOT NULL AUTO_INCREMENT,
+  `website_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '站点id',
   `website_name` varchar(30) NOT NULL COMMENT '站点名称',
   `website_logo` varchar(255) NOT NULL COMMENT '站点Logo',
   `website_keywords` varchar(255) DEFAULT NULL COMMENT '站点关键字',
@@ -35021,7 +35002,7 @@ CREATE TABLE IF NOT EXISTS `website` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站点信息表';
 
 CREATE TABLE IF NOT EXISTS `system_setting` (
-  `setting_id` int(11) NOT NULL AUTO_INCREMENT,
+  `setting_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '配置id',
   `setting_key` varchar(50) NOT NULL COMMENT '配置键',
   `setting_value` varchar(500) DEFAULT NULL COMMENT '配置值',
   `setting_desc` varchar(200) DEFAULT NULL COMMENT '配置说明',
@@ -35082,3 +35063,35 @@ INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES
 (1, 57), (1, 58), (1, 59), (1, 60), (1, 61), (1, 62),
 (1, 63), (1, 64), (1, 65), (1, 66);
 /* ===== SITE_AND_SYSTEM_MODULES:END ===== */
+
+/* ===== INCREMENTAL_TABLES:BEGIN ===== */
+/* 增量脚本表：客户信息（来自 customer.sql） */
+/*客户信息表*/
+CREATE TABLE `customer` (
+  `customer_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '客户id',
+  `customer_name` varchar(50) NOT NULL COMMENT '客户姓名',
+  `customer_phone` varchar(20) COMMENT '联系电话',
+  `customer_email` varchar(100) COMMENT '邮箱',
+  `customer_address` varchar(255) COMMENT '地址',
+  `customer_avatar` varchar(255) COMMENT '客户形象图片地址',
+  `customer_status` int(11) DEFAULT '1' COMMENT '1正常 0停用',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`customer_id`)
+) COMMENT='客户信息表';
+/*默认数据*/
+insert into `customer` values
+(1,'张伟','13800000001','zhangwei@example.com','北京市朝阳区','/assets/img/ui-sam.jpg',1,NOW()),
+(2,'李娜','13800000002','lina@example.com','上海市浦东新区','/assets/img/ui-zac.jpg',1,NOW()),
+(3,'王强','13800000003','wangqiang@example.com','广州市天河区','/assets/img/ui-divya.jpg',1,NOW());
+
+/* 增量脚本表：操作日志表（来自 audit_log.sql） */
+CREATE TABLE IF NOT EXISTS `operate_log` (
+  `log_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '日志id',
+  `operator` varchar(50) DEFAULT NULL COMMENT '操作人账号',
+  `module` varchar(50) DEFAULT NULL COMMENT '模块',
+  `action` varchar(50) DEFAULT NULL COMMENT '动作',
+  `detail` varchar(500) DEFAULT NULL COMMENT '详情',
+  `operate_time` datetime DEFAULT NULL COMMENT '操作时间',
+  PRIMARY KEY (`log_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作日志表';
+/* ===== INCREMENTAL_TABLES:END ===== */

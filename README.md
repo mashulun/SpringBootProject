@@ -43,20 +43,17 @@
 
 ### 1. 初始化数据库
 
-新库按顺序执行：
+新库只需执行一个脚本：
 
 ```bash
 mysql -u root -p < DB/MyShop.sql
-mysql -u root -p myshop < DB/customer.sql
-mysql -u root -p myshop < DB/audit_log.sql
 ```
 
 注意：
 
-- `DB/MyShop.sql` 是完整建表脚本，包含项目全部初始数据、权限数据和业务测试数据
-- `DB/customer.sql`、`DB/audit_log.sql` 是给已有库用的增量脚本
+- `DB/MyShop.sql` 是唯一入口脚本，包含全部初始数据、权限数据、业务测试数据和合并进来的增量表
+- `customer`、`operate_log` 两张增量表已放在脚本末尾
 - 不要在已初始化库上重跑 `MyShop.sql`，否则会删表重建
-- `DB/product.sql` 是商品与交易模块的独立增量备份；新库执行 `MyShop.sql` 后无需再执行
 
 ### 2. 配置数据库与环境变量
 
@@ -183,10 +180,7 @@ src/main/resources/
 └── static/assets/                   # 前端静态资源
 
 DB/
-├── MyShop.sql                       # 完整建表 + 初始数据 + 权限 + 业务测试数据
-├── customer.sql                     # 客户模块增量脚本
-├── audit_log.sql                    # 操作日志增量脚本
-└── product.sql                      # 商品与交易模块独立增量备份
+└── MyShop.sql                       # 唯一入口：完整建表 + 数据 + 权限 + 末尾增量表
 ```
 
 ---
@@ -786,7 +780,7 @@ PermissionErrorHandler → /error/403
 项目已经提供：
 
 - 新库：直接执行 `DB/MyShop.sql`
-- 旧库：执行增量脚本 `DB/customer.sql`
+- 旧库：完整重建仍执行 `DB/MyShop.sql`；若只需补单个模块，可参考脚本末尾的增量表段落
 
 #### 1.6 异常处理的衔接
 
@@ -1082,19 +1076,16 @@ src/main/resources/.restart-trigger
 
 | 文件 | 用途 |
 |---|---|
-| `DB/MyShop.sql` | 新库完整建表 + 初始数据 + 权限/菜单/角色数据 + 全量业务测试数据 |
-| `DB/customer.sql` | 给已有库增量加入客户信息模块 |
-| `DB/audit_log.sql` | 给已有库增量加入操作日志表 |
-| `DB/product.sql` | 商品与交易模块独立增量备份，通常无需再执行 |
+| `DB/MyShop.sql` | 唯一入口：完整建表 + 初始数据 + 权限/菜单/角色数据 + 全量业务测试数据 + 末尾增量表 |
 | `src/test/resources/h2-schema.sql` | 测试用 H2 内存库脚本，不参与生产 |
 
 执行顺序（新库）：
 
 ```text
-MyShop.sql → customer.sql（如需客户模块测试数据）→ audit_log.sql
+DB/MyShop.sql
 ```
 
-已有库只需执行增量脚本，不要重跑 `MyShop.sql`，否则会删表重建。
+已有库不要重跑 `MyShop.sql`，否则会删表重建；历史增量脚本仅作参考。
 
 `DB/MyShop.sql` 包含完整的业务测试数据：
 
@@ -1102,9 +1093,9 @@ MyShop.sql → customer.sql（如需客户模块测试数据）→ audit_log.sql
 - 业务测试数据覆盖商品、SKU、分类、品牌、用户、购物车、订单、地址、收藏、评论、轮播、地区等表
 - 商品规格组合由 `sku.sku_spuattr` 保存 JSON，库存数量由 `sku.sku_quantity` 保存
 - 在线客服、站点信息、系统设置三张表及对应权限也在初始化脚本中创建并写入初始数据
+- 客户信息表和 `operate_log` 操作日志表作为增量表统一放在脚本末尾，并已补齐字段/表注释
 - 全量数据量较大，初始化时间会明显变长
 - 业务表使用 `CREATE TABLE IF NOT EXISTS` 和 `INSERT IGNORE`，重复执行该段不会覆盖已有数据
-- `DB/product.sql` 是同一批业务数据的独立增量备份；新库执行 `MyShop.sql` 后不需要再执行它
 
 ---
 
