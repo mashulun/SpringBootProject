@@ -19,7 +19,7 @@ public class WebsiteServiceImpl implements IWebsiteService {
     @Resource
     private WebsiteMapper websiteMapper;
 
-    @Value("${myshop.page.size:3}")
+    @Value("${myshop.page.size:20}")
     private int pageSize;
 
     @Override

@@ -19,7 +19,7 @@ public class SpuAttrKeyServiceImpl implements ISpuAttrKeyService {
     @Resource
     private SpuAttrKeyMapper spuAttrKeyMapper;
 
-    @Value("${myshop.page.size:3}")
+    @Value("${myshop.page.size:20}")
     private int pageSize;
 
     @Override

@@ -19,7 +19,7 @@ public class BannerServiceImpl implements IBannerService {
     @Resource
     private BannerMapper bannerMapper;
 
-    @Value("${myshop.page.size:3}")
+    @Value("${myshop.page.size:20}")
     private int pageSize;
 
     @Override

@@ -19,7 +19,7 @@ public class SpuAttrValueServiceImpl implements ISpuAttrValueService {
     @Resource
     private SpuAttrValueMapper spuAttrValueMapper;
 
-    @Value("${myshop.page.size:3}")
+    @Value("${myshop.page.size:20}")
     private int pageSize;
 
     @Override

@@ -19,7 +19,7 @@ public class CategoryServiceImpl implements ICategoryService {
     @Resource
     private CategoryMapper categoryMapper;
 
-    @Value("${myshop.page.size:3}")
+    @Value("${myshop.page.size:20}")
     private int pageSize;
 
     @Override

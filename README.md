@@ -821,7 +821,8 @@ mybatis.configuration.map-underscore-to-camel-case=false
 
 - 所有查询**显式列出字段**，不用 `SELECT *`
 - 员工列表 SQL 不查 `admin_pass`，避免密码 hash 进入内存
-- 分页统一用 `PageResult<T>` 和 `PageUtil`，每页条数来自 `myshop.page.size`
+- 分页统一用 `PageResult<T>` 和 `PageUtil`，每页条数来自 `myshop.page.size`，当前为 20 条
+- 后台列表的删除、检索和翻页由 `common-scripts.js` 拦截并异步更新，地址栏 URL 不变、不整页刷新
 - 模糊查询统一用 `CONCAT('%', #{keyWords}, '%')`，兼容 MySQL 与 H2
 - 删除多为软删除（`admin_status=0`、`customer_status=0`）
 

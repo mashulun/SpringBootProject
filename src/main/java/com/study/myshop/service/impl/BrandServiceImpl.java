@@ -19,7 +19,7 @@ public class BrandServiceImpl implements IBrandService {
     @Resource
     private BrandMapper brandMapper;
 
-    @Value("${myshop.page.size:3}")
+    @Value("${myshop.page.size:20}")
     private int pageSize;
 
     @Override

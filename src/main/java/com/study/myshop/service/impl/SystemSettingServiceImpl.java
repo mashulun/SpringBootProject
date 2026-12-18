@@ -19,7 +19,7 @@ public class SystemSettingServiceImpl implements ISystemSettingService {
     @Resource
     private SystemSettingMapper systemSettingMapper;
 
-    @Value("${myshop.page.size:3}")
+    @Value("${myshop.page.size:20}")
     private int pageSize;
 
     @Override

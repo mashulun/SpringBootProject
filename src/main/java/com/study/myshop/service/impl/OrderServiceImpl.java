@@ -20,7 +20,7 @@ public class OrderServiceImpl implements IOrderService {
     @Resource
     private OrderMapper orderMapper;
 
-    @Value("${myshop.page.size:3}")
+    @Value("${myshop.page.size:20}")
     private int pageSize;
 
     @Override

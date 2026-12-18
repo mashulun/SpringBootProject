@@ -32,7 +32,7 @@ public class CustomerServiceImpl implements ICustomerService {
     @Resource
     private CustomerMapper customerMapper;
 
-    @Value("${myshop.page.size:3}")
+    @Value("${myshop.page.size:20}")
     private int pageSize;
 
     /**

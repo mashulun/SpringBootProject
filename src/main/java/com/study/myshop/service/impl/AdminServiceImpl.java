@@ -30,9 +30,9 @@ public class AdminServiceImpl implements IAdminService {
     private RoleMapper roleMapper;
 
     /**
-     * 每页条数，来自配置 myshop.page.size，默认 3
+     * 每页条数，来自配置 myshop.page.size，默认 20
      */
-    @Value("${myshop.page.size:3}")
+    @Value("${myshop.page.size:20}")
     private int pageSize;
 
     /***

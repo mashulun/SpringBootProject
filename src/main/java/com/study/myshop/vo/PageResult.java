@@ -39,7 +39,7 @@ public class PageResult<T> implements Serializable {
     /**
      * 每页条数
      */
-    private int pageSize = 3;
+    private int pageSize = 20;
 
     /**
      * 检索关键字

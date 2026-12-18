@@ -21,7 +21,7 @@ public class SpuServiceImpl implements ISpuService {
     @Resource
     private SpuMapper spuMapper;
 
-    @Value("${myshop.page.size:3}")
+    @Value("${myshop.page.size:20}")
     private int pageSize;
 
     @Override

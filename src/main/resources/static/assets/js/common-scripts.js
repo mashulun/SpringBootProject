@@ -73,7 +73,7 @@ var Script = function () {
 // custom scrollbar
     $("#sidebar").niceScroll({styler:"fb",cursorcolor:"#4ECDC4", cursorwidth: '3', cursorborderradius: '10px', background: '#404040', spacebarenabled:false, cursorborder: ''});
 
-    $("html").niceScroll({styler:"fb",cursorcolor:"#4ECDC4", cursorwidth: '6', cursorborderradius: '10px', background: '#404040', spacebarenabled:false,  cursorborder: '', zindex: '1000'});
+    // 主页面保留浏览器原生滚动条，避免每页 20 条时翻页按钮被挡在视口外
 
 // widget tools
 
@@ -117,3 +117,91 @@ var Script = function () {
 
 
 }();
+
+/* 后台列表页的删除操作：异步调用接口，保持地址栏不变，成功后刷新当前列表 */
+$(function () {
+    $(document).on('click', 'a[href*="/delete"]', function (event) {
+        if (event.which > 1 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        var $link = $(this);
+        if ($link.attr('data-ajax-busy') === 'true') {
+            event.preventDefault();
+            return;
+        }
+
+        event.preventDefault();
+        if (!window.confirm('确认删除该记录吗？')) {
+            return;
+        }
+
+        $link.attr('data-ajax-busy', 'true');
+        $.ajax({
+            url: $link.attr('href'),
+            type: 'GET',
+            cache: false,
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        }).done(function () {
+            if (window.myshopReloadAdminPage) {
+                window.myshopReloadAdminPage();
+            } else {
+                window.location.reload();
+            }
+        }).fail(function () {
+            window.alert('删除失败，请重试');
+            $link.removeAttr('data-ajax-busy');
+        });
+    });
+});
+
+/* 后台列表页的检索与分页：局部更新，地址栏不变、不整页刷新 */
+$(function () {
+    var loading = false;
+
+    function loadAdminPage(url) {
+        if (loading) {
+            return;
+        }
+        loading = true;
+        $.ajax({
+            url: url,
+            type: 'GET',
+            cache: false,
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        }).done(function (html) {
+            var $newMain = $('<div>').html(html).find('#main-content').first();
+            if ($newMain.length) {
+                $('#main-content').replaceWith($newMain);
+            } else {
+                window.location.href = url;
+            }
+        }).fail(function () {
+            window.location.href = url;
+        }).always(function () {
+            loading = false;
+        });
+    }
+
+    window.myshopReloadAdminPage = function () {
+        loadAdminPage(window.location.href);
+    };
+
+    $(document).on('submit', '#main-content form[method="get"]', function (event) {
+        var $form = $(this);
+        var action = $form.attr('action') || window.location.pathname;
+        if (!/\/admin(?:[?/]|$)/.test(action)) {
+            return;
+        }
+        event.preventDefault();
+        loadAdminPage(action + '?' + $form.serialize());
+    });
+
+    $(document).on('click', '#main-content a[href*="page="]', function (event) {
+        if (event.which > 1 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        event.preventDefault();
+        loadAdminPage($(this).attr('href'));
+    });
+});
