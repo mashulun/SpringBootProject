@@ -1,5 +1,7 @@
 package com.study.myshop.service.impl;
 
+import com.study.myshop.exception.BusinessException;
+
 import com.study.myshop.po.SpuAttrValuePO;
 import com.study.myshop.repository.SpuAttrValueMapper;
 import com.study.myshop.service.ISpuAttrValueService;
@@ -46,7 +48,10 @@ public class SpuAttrValueServiceImpl implements ISpuAttrValueService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putSpuAttrValueByEntity(SpuAttrValuePO entity) {
-        spuAttrValueMapper.updateSpuAttrValueById(entity);
+        Boolean updated = spuAttrValueMapper.updateSpuAttrValueById(entity);
+        if (updated == null || !updated) {
+            throw new BusinessException("UPDATE_FAILED", "修改失败，记录不存在或已被删除");
+        }
     }
 
     @Override

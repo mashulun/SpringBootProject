@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -34,7 +35,7 @@ public class CategoryController {
         return "category/add";
     }
 
-    @RequestMapping("/category/save")
+    @PostMapping("/category/save")
     public String save(CategoryPO entity, RedirectAttributes redirectAttributes) {
         if (StringUtils.isEmpty(entity.getCateName())) {
             redirectAttributes.addFlashAttribute("message", "分类管理名称不能为空");
@@ -46,7 +47,7 @@ public class CategoryController {
         return "redirect:/category/admin";
     }
 
-    @RequestMapping("/category/delete")
+    @PostMapping("/category/delete")
     public String delete(@RequestParam("id") Integer id, RedirectAttributes redirectAttributes) {
         Boolean removed = categoryService.removeCategoryById(id);
         redirectAttributes.addFlashAttribute("message", removed ? "删除成功!" : "删除失败!");
@@ -58,11 +59,16 @@ public class CategoryController {
 
     @RequestMapping("/category/update")
     public String update(Integer id, Model model) {
-        model.addAttribute("entity", categoryService.getCategory(id));
+        Object entity = categoryService.getCategory(id);
+        if (entity == null) {
+            model.addAttribute("message", "记录不存在或已被删除");
+            return "redirect:/category/admin";
+        }
+        model.addAttribute("entity", entity);
         return "category/update";
     }
 
-    @RequestMapping("/category/alter")
+    @PostMapping("/category/alter")
     public String alter(CategoryPO entity, RedirectAttributes redirectAttributes) {
         if (entity.getCateId() == null || StringUtils.isEmpty(entity.getCateName())) {
             redirectAttributes.addFlashAttribute("message", "编号和名称不能为空");

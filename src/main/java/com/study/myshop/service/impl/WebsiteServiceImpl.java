@@ -1,5 +1,7 @@
 package com.study.myshop.service.impl;
 
+import com.study.myshop.exception.BusinessException;
+
 import com.study.myshop.po.WebsitePO;
 import com.study.myshop.repository.WebsiteMapper;
 import com.study.myshop.service.IWebsiteService;
@@ -46,7 +48,10 @@ public class WebsiteServiceImpl implements IWebsiteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putWebsiteByEntity(WebsitePO entity) {
-        websiteMapper.updateWebsiteById(entity);
+        Boolean updated = websiteMapper.updateWebsiteById(entity);
+        if (updated == null || !updated) {
+            throw new BusinessException("UPDATE_FAILED", "修改失败，记录不存在或已被删除");
+        }
     }
 
     @Override

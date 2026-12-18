@@ -19,7 +19,7 @@ import java.util.Collection;
  * <p>与 PermissionInterceptor 配合使用：Interceptor 负责从数据库取出“这个 URL 允许哪些角色”，
  * 本类负责拿这些角色和当前登录用户的 GrantedAuthority 做比对。</p>
  *
- * <p>特殊规则：ROLE_LOGIN 表示白名单 URL，只要不是匿名即放行；
+ * <p>特殊规则：ROLE_PUBLIC 表示匿名可访问；ROLE_LOGIN 表示白名单 URL，只要不是匿名即放行；
  * ROLE_DENY 永远不会匹配任何用户角色，因此未注册权限的 URL 会被拒绝。</p>
  *
  * @author msl
@@ -45,6 +45,10 @@ public class PermissionValid implements AccessDecisionManager {
         //角色列表
         for (ConfigAttribute attribute : collection) {
             String grantName = attribute.getAttribute();
+            // 匿名可访问URL（登录页），无需登录
+            if ("ROLE_PUBLIC".equals(grantName)) {
+                return;
+            }
             //判断 是否有默认授权(公共资源)
             if ("ROLE_LOGIN".equals(grantName)) {
                 //判断用户是否登录

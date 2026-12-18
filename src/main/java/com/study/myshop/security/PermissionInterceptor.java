@@ -16,8 +16,11 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 权限,拦截之后访问当前路径有哪些角色
@@ -40,6 +43,36 @@ public class PermissionInterceptor implements FilterInvocationSecurityMetadataSo
             new HashSet<>(Arrays.asList("/", "/index", "/admin/doLogin", "/admin/logout", "/error")));
 
     /**
+     * 匿名可访问URL：登录页必须允许未登录访问，同时保留 Security 过滤器以生成 CSRF token。
+     */
+    private static final Set<String> ANONYMOUS_URLS = Collections.unmodifiableSet(
+            new HashSet<>(Collections.singletonList("/admin/login")));
+
+    /**
+     * URL→角色映射缓存，避免每个请求都走 4 张表的 JOIN。
+     * 60 秒自动过期，角色定义变更时由 RoleServiceImpl 主动清空。
+     */
+    private static final long CACHE_TTL_MS = 60_000L;
+    private final Map<String, CacheEntry> roleCache = new ConcurrentHashMap<>();
+
+    private static class CacheEntry {
+        private final List<String> roleNames;
+        private final long expireAt;
+
+        private CacheEntry(List<String> roleNames, long expireAt) {
+            this.roleNames = roleNames;
+            this.expireAt = expireAt;
+        }
+    }
+
+    /**
+     * 角色/权限定义变更后调用，避免旧的 URL→角色映射继续生效。
+     */
+    public void clearCache() {
+        roleCache.clear();
+    }
+
+    /**
      * 获取权限
      *
      * @param o Object
@@ -59,19 +92,37 @@ public class PermissionInterceptor implements FilterInvocationSecurityMetadataSo
                 && requestUrl.startsWith(contextPath)) {
             requestUrl = requestUrl.substring(contextPath.length());
         }
+        // 匿名可访问URL：登录页
+        if (ANONYMOUS_URLS.contains(requestUrl)) {
+            return SecurityConfig.createList("ROLE_PUBLIC");
+        }
         // 白名单URL：登录即可访问
         if (PUBLIC_URLS.contains(requestUrl)) {
             return SecurityConfig.createList("ROLE_LOGIN");
         }
+        // 先查缓存；命中且未过期时不再访问数据库
+        long now = System.currentTimeMillis();
+        CacheEntry cached = roleCache.get(requestUrl);
+        if (cached != null && cached.expireAt > now) {
+            return toAttributes(cached.roleNames);
+        }
+
         // 查询该URL允许的角色
         List<RolePO> roleList = roleMapper.selectRoleListByOperateUrl(requestUrl);
+        Set<String> uniqueRoles = new LinkedHashSet<>();
         if (!CollectionUtils.isEmpty(roleList)) {
-            Set<String> uniqueRoles = new LinkedHashSet<>();
             roleList.forEach(role -> uniqueRoles.add(role.getRoleName()));
-            return SecurityConfig.createList(uniqueRoles.toArray(new String[0]));
+        } else {
+            // 未注册权限的URL一律拒绝，不再默认对登录用户放行
+            uniqueRoles.add("ROLE_DENY");
         }
-        // 未注册权限的URL一律拒绝，不再默认对登录用户放行
-        return SecurityConfig.createList("ROLE_DENY");
+        List<String> roleNames = new ArrayList<>(uniqueRoles);
+        roleCache.put(requestUrl, new CacheEntry(roleNames, now + CACHE_TTL_MS));
+        return toAttributes(roleNames);
+    }
+
+    private Collection<ConfigAttribute> toAttributes(List<String> roleNames) {
+        return SecurityConfig.createList(roleNames.toArray(new String[0]));
     }
 
     /**

@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import javax.validation.constraints.NotBlank;
 import java.io.Serializable;
 
 /**
@@ -24,6 +25,7 @@ public class AddCustomerVo implements Serializable {
     /**
      * 客户姓名，必填
      */
+    @NotBlank(message = "客户姓名不能为空")
     private String customerName;
 
     private String customerPhone;

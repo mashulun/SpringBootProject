@@ -152,7 +152,11 @@
     </div>
     <div class="top-menu">
         <ul class="nav pull-right top-menu">
-            <li><a class="logout" th:href="@{/admin/logout}">Logout</a></li>
+            <li>
+                <form th:action="@{/admin/logout}" method="post" class="logout-form">
+                    <button type="submit" class="logout">Logout</button>
+                </form>
+            </li>
         </ul>
     </div>
 </header>

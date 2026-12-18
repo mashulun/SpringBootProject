@@ -9,9 +9,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import javax.validation.Valid;
 
 /**
  * 客户管理 Web 层控制器（客户信息 / 客户形象）。
@@ -62,8 +66,13 @@ public class CustomerController {
      * @param redirectAttributes 一次性提示
      * @return 重定向到客户列表或表单页
      */
-    @RequestMapping("/save")
-    public String save(AddCustomerVo customerVo, RedirectAttributes redirectAttributes) {
+    @PostMapping("/save")
+    public String save(@Valid AddCustomerVo customerVo, BindingResult bindingResult,
+                       RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("message", "客户姓名不能为空");
+            return "redirect:/user/add";
+        }
         if (StringUtils.isEmpty(customerVo.getCustomerName())) {
             redirectAttributes.addFlashAttribute("message", "客户姓名不能为空");
             return "redirect:/user/add";
@@ -81,7 +90,7 @@ public class CustomerController {
      * @param redirectAttributes  一次性提示
      * @return 重定向到客户列表
      */
-    @RequestMapping("/delete")
+    @PostMapping("/delete")
     public String delete(@RequestParam("id") Integer id, RedirectAttributes redirectAttributes) {
         Boolean removed = customerService.removeCustomerById(id);
         redirectAttributes.addFlashAttribute("message", removed ? "删除成功!" : "删除失败!");
@@ -97,6 +106,10 @@ public class CustomerController {
     @RequestMapping("/update")
     public String update(Integer id, Model model) {
         CustomerPO customer = customerService.getCustomer(id);
+        if (customer == null) {
+            model.addAttribute("message", "客户不存在或已被删除");
+            return "redirect:/user/admin";
+        }
         model.addAttribute("customer", customer);
         return "user/update";
     }
@@ -108,8 +121,13 @@ public class CustomerController {
      * @param redirectAttributes 一次性提示
      * @return 重定向到客户列表
      */
-    @RequestMapping("/alter")
-    public String alter(AddCustomerVo customerVo, RedirectAttributes redirectAttributes) {
+    @PostMapping("/alter")
+    public String alter(@Valid AddCustomerVo customerVo, BindingResult bindingResult,
+                        RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("message", "客户姓名不能为空");
+            return "redirect:/user/admin";
+        }
         if (customerVo.getCustomerId() == null || StringUtils.isEmpty(customerVo.getCustomerName())) {
             redirectAttributes.addFlashAttribute("message", "客户编号和姓名不能为空");
             return "redirect:/user/admin";

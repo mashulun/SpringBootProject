@@ -1,4 +1,7 @@
 
+/* 全局字符集必须在任何建表与插入语句之前设置 */
+SET NAMES utf8mb4;
+
 /*统一判断删除已有表格*/
 
 DROP TABLE IF EXISTS `admin_role`;
@@ -235,7 +238,6 @@ insert  into `permission_operate` values
 /* ===== MERGED_SHOP_SQL_FULL_DATA:START ===== */
 /* 以下为商品与交易模块全量业务测试数据；系统表与权限表保持项目原有结构 */
 
-SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- ----------------------------
@@ -35028,7 +35030,7 @@ VALUES
 INSERT IGNORE INTO `system_setting`
   (`setting_id`, `setting_key`, `setting_value`, `setting_desc`, `createtime`, `updatetime`)
 VALUES
-  (1, 'page.size', '3', '默认分页条数', NOW(), NOW()),
+  (1, 'page.size', '20', '默认分页条数，需与 myshop.page.size 保持一致', NOW(), NOW()),
   (2, 'site.name', 'MyShop', '站点名称', NOW(), NOW());
 
 INSERT IGNORE INTO `operate` (`operate_id`, `operate_name`, `operate_url`) VALUES
@@ -35067,7 +35069,7 @@ INSERT IGNORE INTO `role_permission` (`role_id`, `permission_id`) VALUES
 /* ===== INCREMENTAL_TABLES:BEGIN ===== */
 /* 增量脚本表：客户信息（来自 customer.sql） */
 /*客户信息表*/
-CREATE TABLE `customer` (
+CREATE TABLE IF NOT EXISTS `customer` (
   `customer_id` int(11) NOT NULL AUTO_INCREMENT COMMENT '客户id',
   `customer_name` varchar(50) NOT NULL COMMENT '客户姓名',
   `customer_phone` varchar(20) COMMENT '联系电话',
@@ -35079,7 +35081,10 @@ CREATE TABLE `customer` (
   PRIMARY KEY (`customer_id`)
 ) COMMENT='客户信息表';
 /*默认数据*/
-insert into `customer` values
+INSERT IGNORE INTO `customer`
+  (`customer_id`, `customer_name`, `customer_phone`, `customer_email`,
+   `customer_address`, `customer_avatar`, `customer_status`, `create_time`)
+VALUES
 (1,'张伟','13800000001','zhangwei@example.com','北京市朝阳区','/assets/img/ui-sam.jpg',1,NOW()),
 (2,'李娜','13800000002','lina@example.com','上海市浦东新区','/assets/img/ui-zac.jpg',1,NOW()),
 (3,'王强','13800000003','wangqiang@example.com','广州市天河区','/assets/img/ui-divya.jpg',1,NOW());

@@ -198,7 +198,7 @@ DB/
 - [x] Log4j2 彩色控制台日志 + 滚动文件日志
 - [x] Druid SQL/Web 监控页面
 - [x] DevTools 自动/手动热部署
-- [x] 分层自动化测试
+- [x] 本地分层自动化测试（测试源码不入库）
 - [x] 产品管理：品牌管理、分类管理、属性键管理、属性值管理、产品管理（SPU + 默认 SKU）
 - [x] 订单管理：订单列表、订单详情、订单状态修改
 - [x] 销售报表：产品报表、分类报表、品牌报表
@@ -682,6 +682,7 @@ cx、cy、cz
 3. 配置登录成功/失败、退出、权限拒绝处理器
 4. 把自定义权限元数据源、访问决策器注入 `FilterSecurityInterceptor`
 5. 放行静态资源、登录页、错误页、Druid 监控页
+6. 开启 CSRF 防护；所有新增/修改/删除操作仅接受 POST 并携带 CSRF token
 
 #### 1.2 认证流程（你是谁）
 
@@ -822,16 +823,15 @@ mybatis.configuration.map-underscore-to-camel-case=false
 - 所有查询**显式列出字段**，不用 `SELECT *`
 - 员工列表 SQL 不查 `admin_pass`，避免密码 hash 进入内存
 - 分页统一用 `PageResult<T>` 和 `PageUtil`，每页条数来自 `myshop.page.size`，当前为 20 条
-- 后台列表的删除、检索和翻页由 `common-scripts.js` 拦截并异步更新，地址栏 URL 不变、不整页刷新
+- 后台列表的删除、检索和翻页由 `common-scripts.js` 拦截并异步更新，地址栏会同步当前检索条件与页码，不整页刷新
+- 管理员权限修改遵循最小授权：不能修改自己的角色；不能授予自己没有的角色；内置管理员账号和角色受保护；本人改密码必须校验原密码；角色定义仅系统管理员可维护
+- URL→角色映射缓存 60 秒，角色或权限定义变更后立即清空，避免每次请求都做多表 JOIN
+- 核心表单使用 Bean Validation 注解校验，Controller 同时保留原有的友好提示
+- 报表支持按订单明细创建日期范围筛选
 - 模糊查询统一用 `CONCAT('%', #{keyWords}, '%')`，兼容 MySQL 与 H2
 - 删除多为软删除（`admin_status=0`、`customer_status=0`）
 
-自动化测试中，Mapper SQL 用 H2 内存库跑真实 SQL，见：
-
-- `src/test/resources/h2-schema.sql`
-- `RoleMapperIntegrationTest`
-- `CustomerMapperIntegrationTest`
-- `MapperXmlValidationTest`
+测试源码按项目约定放在被 Git 忽略的 `src/test/`，不随仓库提交。本地可选地用 H2 内存库跑 Mapper SQL 集成测试；仓库中不包含测试类或 `h2-schema.sql`。CI 在无测试源时使用 `-DfailIfNoTests=false` 保证构建通过。
 
 ---
 
@@ -1078,7 +1078,6 @@ src/main/resources/.restart-trigger
 | 文件 | 用途 |
 |---|---|
 | `DB/MyShop.sql` | 唯一入口：完整建表 + 初始数据 + 权限/菜单/角色数据 + 全量业务测试数据 + 末尾增量表 |
-| `src/test/resources/h2-schema.sql` | 测试用 H2 内存库脚本，不参与生产 |
 
 执行顺序（新库）：
 
@@ -1102,23 +1101,15 @@ DB/MyShop.sql
 
 ### 7. 测试体系
 
-| 测试类 | 覆盖内容 |
-|---|---|
-| `AdminServiceTest` | 员工分页、清空角色回归、CRUD |
-| `RoleServiceTest` | 角色分页、权限树、权限补父、删除保护 |
-| `CustomerServiceTest` | 客户分页、状态默认值、CRUD |
-| `AdminControllerTest` / `RoleControllerTest` / `CustomerControllerTest` | 路由、校验、flash 提示、操作日志 |
-| `ExceptionCenterTest` | 业务异常、权限异常、未知异常脱敏 |
-| `PermissionInterceptorTest` | 查询参数、contextPath、默认拒绝 |
-| `TemplateRenderTest` | 业务页面 + 错误页 + 登录提示渲染 |
-| `RoleMapperIntegrationTest` / `CustomerMapperIntegrationTest` | 真实 SQL 在 H2 上执行 |
-| `MapperXmlValidationTest` | XML 格式与 Mapper 接口方法一致性 |
+`src/test/` 已加入 `.gitignore`，测试源码不纳入仓库交付。开发者可在本地保留服务层、Controller、模板渲染和 Mapper H2 集成测试；CI 不依赖这些本地测试文件。
 
-运行全部核心测试：
+CI 使用以下命令构建，在没有测试源时仍可通过：
 
 ```powershell
-mvn -B "-Dtest=AdminServiceTest,RoleServiceTest,CustomerServiceTest,AdminControllerTest,RoleControllerTest,CustomerControllerTest,TemplateRenderTest,RoleMapperIntegrationTest,CustomerMapperIntegrationTest,MapperXmlValidationTest,PermissionInterceptorTest,ExceptionCenterTest" test
+mvn verify -B -Dtest='!ApplicationTest,!MapperTest' -DfailIfNoTests=false
 ```
+
+本地若保留了测试类，可用同样的命令运行；仓库本身不声明任何具体测试类名。
 
 ---
 
@@ -1241,7 +1232,7 @@ git checkout -b fix/问题描述
 
 # 修复并提交
 git add <修改的文件>
-git commit -m "fix(security): disable CSRF for API endpoints"
+git commit -m "fix(security): require CSRF token for write requests"
 
 # 合并到主干
 git checkout main

@@ -54,6 +54,14 @@ public interface IAdminService {
      */
     AdminVo getAdmin(Integer adminId);
 
+    /***
+     * 校验原密码
+     * @param adminId 用户id
+     * @param rawPassword 明文密码
+     * @return 是否匹配
+     */
+    boolean checkAdminPassword(Integer adminId, String rawPassword);
+
 
     /***
      * 修改用户信息和角色信息

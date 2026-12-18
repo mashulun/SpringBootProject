@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import javax.validation.constraints.NotBlank;
 import java.io.Serializable;
 
 /**
@@ -27,6 +28,7 @@ public class AddAdminVo implements Serializable {
     /**
      * 账户名称
      */
+    @NotBlank(message = "用户名不能为空")
     private String adminName;
 
 
@@ -36,8 +38,19 @@ public class AddAdminVo implements Serializable {
     private String adminPass;
 
     /**
+     * 修改本人密码时填写的原密码
+     */
+    private String oldPass;
+
+    /**
+     * 是否显式修改角色；null/false 表示保持原角色不变
+     */
+    private Boolean rolesChanged;
+
+    /**
      * 用户昵称
      */
+    @NotBlank(message = "昵称不能为空")
     private String adminNickname;
 
 
@@ -45,5 +58,13 @@ public class AddAdminVo implements Serializable {
      * 角色多选
      */
     private Integer[] roles;
+
+    /**
+     * 兼容旧调用方的 5 参构造：不含原密码与角色变更标记
+     */
+    public AddAdminVo(Integer adminId, String adminName, String adminPass,
+                      String adminNickname, Integer[] roles) {
+        this(adminId, adminName, adminPass, null, null, adminNickname, roles);
+    }
 
 }

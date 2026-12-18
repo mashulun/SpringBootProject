@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -34,7 +35,7 @@ public class SpuAttrKeyController {
         return "spuattrkey/add";
     }
 
-    @RequestMapping("/spuattrkey/save")
+    @PostMapping("/spuattrkey/save")
     public String save(SpuAttrKeyPO entity, RedirectAttributes redirectAttributes) {
         if (StringUtils.isEmpty(entity.getKeyName())) {
             redirectAttributes.addFlashAttribute("message", "属性键管理名称不能为空");
@@ -46,7 +47,7 @@ public class SpuAttrKeyController {
         return "redirect:/spuattrkey/admin";
     }
 
-    @RequestMapping("/spuattrkey/delete")
+    @PostMapping("/spuattrkey/delete")
     public String delete(@RequestParam("id") Integer id, RedirectAttributes redirectAttributes) {
         Boolean removed = spuAttrKeyService.removeSpuAttrKeyById(id);
         redirectAttributes.addFlashAttribute("message", removed ? "删除成功!" : "删除失败!");
@@ -58,11 +59,16 @@ public class SpuAttrKeyController {
 
     @RequestMapping("/spuattrkey/update")
     public String update(Integer id, Model model) {
-        model.addAttribute("entity", spuAttrKeyService.getSpuAttrKey(id));
+        Object entity = spuAttrKeyService.getSpuAttrKey(id);
+        if (entity == null) {
+            model.addAttribute("message", "记录不存在或已被删除");
+            return "redirect:/spuattrkey/admin";
+        }
+        model.addAttribute("entity", entity);
         return "spuattrkey/update";
     }
 
-    @RequestMapping("/spuattrkey/alter")
+    @PostMapping("/spuattrkey/alter")
     public String alter(SpuAttrKeyPO entity, RedirectAttributes redirectAttributes) {
         if (entity.getKeyId() == null || StringUtils.isEmpty(entity.getKeyName())) {
             redirectAttributes.addFlashAttribute("message", "编号和名称不能为空");

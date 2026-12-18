@@ -16,11 +16,14 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import javax.validation.Valid;
 import java.util.List;
 
 /**
@@ -123,8 +126,13 @@ public class AdminController {
      * @param redirectAttributes  用于跨重定向传递一次性提示
      * @return 重定向到员工列表或表单页
      */
-    @RequestMapping(value = "/save")
-    public String save(AddAdminVo adminVo, RedirectAttributes redirectAttributes) {
+    @PostMapping(value = "/save")
+    public String save(@Valid AddAdminVo adminVo, BindingResult bindingResult,
+                       RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("message", "用户名、密码、昵称不能为空");
+            return "redirect:/admin/add";
+        }
         if (StringUtils.isEmpty(adminVo.getAdminName())
                 || StringUtils.isEmpty(adminVo.getAdminPass())
                 || StringUtils.isEmpty(adminVo.getAdminNickname())) {
@@ -153,7 +161,7 @@ public class AdminController {
      * @param redirectAttributes  用于跨重定向传递删除结果
      * @return 重定向到员工列表
      */
-    @RequestMapping("/delete")
+    @PostMapping("/delete")
     public String delete(@RequestParam("id") Integer id, RedirectAttributes redirectAttributes) {
         Integer currentAdminId = getCurrentAdminId();
         if (currentAdminId != null && currentAdminId.equals(id)) {
@@ -181,9 +189,14 @@ public class AdminController {
      */
     @RequestMapping("/update")
     public String update(Integer id, Model model) {
-        AdminVo adminVo = iAdminService.getAdmin(id);
+        AdminVo adminVo = id == null ? null : iAdminService.getAdmin(id);
+        if (adminVo == null) {
+            model.addAttribute("message", "员工不存在或已被删除");
+            return "redirect:/admin/admin";
+        }
         adminVo.setAdminRoleVoList(iRoleService.getAdminRole(id));
         model.addAttribute("adminVo", adminVo);
+        model.addAttribute("currentAdminId", getCurrentAdminId());
         return "admin/update";
     }
 
@@ -197,17 +210,27 @@ public class AdminController {
      * @param redirectAttributes  用于跨重定向传递修改结果
      * @return 重定向到员工列表
      */
-    @RequestMapping("/alter")
-    public String alter(AddAdminVo adminVo, RedirectAttributes redirectAttributes) {
+    @PostMapping("/alter")
+    public String alter(@Valid AddAdminVo adminVo, BindingResult bindingResult,
+                        RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("message", "表单数据不完整");
+            return "redirect:/admin/admin";
+        }
         if (adminVo.getAdminId() == null) {
             redirectAttributes.addFlashAttribute("message", "员工编号不能为空");
             return "redirect:/admin/admin";
         }
+        boolean rolesChanged = Boolean.TRUE.equals(adminVo.getRolesChanged());
         if (!StringUtils.isEmpty(adminVo.getAdminPass())) {
             adminVo.setAdminPass(bCryptPasswordEncoder.encode(adminVo.getAdminPass()));
         }
         iAdminService.putAdminByAdminVo(adminVo);
-        operateLogService.record("员工管理", "修改员工", "员工编号=" + adminVo.getAdminId());
+        Integer currentAdminId = getCurrentAdminId();
+        String action = currentAdminId != null && currentAdminId.equals(adminVo.getAdminId())
+                && !StringUtils.isEmpty(adminVo.getAdminPass()) ? "修改本人密码" : "修改员工";
+        String detail = "员工编号=" + adminVo.getAdminId() + (rolesChanged ? ",角色已调整" : "");
+        operateLogService.record("员工管理", action, detail);
         redirectAttributes.addFlashAttribute("message", "修改成功");
         return "redirect:/admin/admin";
     }

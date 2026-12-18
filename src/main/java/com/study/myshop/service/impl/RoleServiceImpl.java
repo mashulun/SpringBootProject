@@ -1,8 +1,10 @@
 package com.study.myshop.service.impl;
 
 import com.study.myshop.exception.BusinessException;
+import com.study.myshop.po.AdminPO;
 import com.study.myshop.po.RolePO;
 import com.study.myshop.repository.RoleMapper;
+import com.study.myshop.security.PermissionInterceptor;
 import com.study.myshop.service.IRoleService;
 import com.study.myshop.util.PageUtil;
 import com.study.myshop.vo.AddRoleVo;
@@ -11,6 +13,9 @@ import com.study.myshop.vo.PageResult;
 import com.study.myshop.vo.PermissionVo;
 import com.study.myshop.vo.RoleVo;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -43,12 +48,15 @@ import java.util.Set;
 public class RoleServiceImpl implements IRoleService {
 
     /**
-     * 系统内置角色编号，禁止删除
+     * 系统内置角色编号，禁止删除和修改权限
      */
     private static final int BUILTIN_ADMIN_ROLE_ID = 1;
 
     @Resource
     private RoleMapper roleMapper;
+
+    @Resource
+    private PermissionInterceptor permissionInterceptor;
 
     @Value("${myshop.page.size:20}")
     private int pageSize;
@@ -183,6 +191,7 @@ public class RoleServiceImpl implements IRoleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void addRoleInfo(AddRoleVo roleVo) {
+        requireBuiltinAdmin();
         roleVo.setPermissions(normalizePermissions(roleVo.getPermissions()));
         roleMapper.insertRole(roleVo);
         if (roleVo.getRoleId() != null
@@ -190,6 +199,7 @@ public class RoleServiceImpl implements IRoleService {
                 && roleVo.getPermissions().length > 0) {
             roleMapper.insertRolePermission(roleVo);
         }
+        clearPermissionCache();
     }
 
     /**
@@ -203,7 +213,14 @@ public class RoleServiceImpl implements IRoleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putRoleByRoleVo(AddRoleVo roleVo) {
+        requireBuiltinAdmin();
+        if (Integer.valueOf(BUILTIN_ADMIN_ROLE_ID).equals(roleVo.getRoleId())) {
+            throw new BusinessException("ROLE_BUILTIN_EDIT", "系统内置角色不允许修改");
+        }
         Boolean updated = roleMapper.updateRoleByRoleVo(roleVo);
+        if (updated == null || !updated) {
+            throw new BusinessException("ROLE_UPDATE_FAILED", "修改失败，角色不存在");
+        }
         if (updated != null && updated) {
             roleMapper.deleteRolePermissionByRoleId(roleVo.getRoleId());
             roleVo.setPermissions(normalizePermissions(roleVo.getPermissions()));
@@ -211,6 +228,7 @@ public class RoleServiceImpl implements IRoleService {
                 roleMapper.insertRolePermission(roleVo);
             }
         }
+        clearPermissionCache();
     }
 
     /**
@@ -233,7 +251,8 @@ public class RoleServiceImpl implements IRoleService {
         if (roleId == null) {
             return false;
         }
-        if (roleId == BUILTIN_ADMIN_ROLE_ID) {
+        requireBuiltinAdmin();
+        if (Integer.valueOf(BUILTIN_ADMIN_ROLE_ID).equals(roleId)) {
             throw new BusinessException("ROLE_BUILTIN_DELETE", "系统内置角色不允许删除");
         }
         Integer adminCount = roleMapper.selectAdminCountByRoleId(roleId);
@@ -244,6 +263,40 @@ public class RoleServiceImpl implements IRoleService {
         // 正常情况下 adminCount 为 0，这里保留清理语句防止并发分配带来的脏数据
         roleMapper.deleteAdminRoleByRoleId(roleId);
         roleMapper.deleteRolePermissionByRoleId(roleId);
-        return roleMapper.deleteRoleById(roleId);
+        Boolean deleted = roleMapper.deleteRoleById(roleId);
+        clearPermissionCache();
+        return deleted;
+    }
+
+    private void clearPermissionCache() {
+        if (permissionInterceptor != null) {
+            permissionInterceptor.clearCache();
+        }
+    }
+
+    /**
+     * 角色定义（新增、改名、授权、删除）只能由系统管理员操作。
+     *
+     * <p>普通管理员即使被授予了 /role/* URL 权限，也不能借修改角色定义间接提权。</p>
+     */
+    private void requireBuiltinAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        // 无 Web 登录上下文时视为内部调用，避免定时任务等可信调用被误判为越权
+        if (authentication == null || authentication instanceof AnonymousAuthenticationToken
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal() instanceof AdminPO)) {
+            return;
+        }
+        Integer adminId = ((AdminPO) authentication.getPrincipal()).getAdminId();
+        List<RolePO> roles = roleMapper.selectRolePoListByAdminId(adminId);
+        if (roles == null) {
+            throw new BusinessException("ROLE_ADMIN_ONLY", "只有系统管理员可以维护角色定义");
+        }
+        for (RolePO role : roles) {
+            if (role != null && Integer.valueOf(BUILTIN_ADMIN_ROLE_ID).equals(role.getRoleId())) {
+                return;
+            }
+        }
+        throw new BusinessException("ROLE_ADMIN_ONLY", "只有系统管理员可以维护角色定义");
     }
 }

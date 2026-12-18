@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -34,7 +35,7 @@ public class BannerController {
         return "banner/add";
     }
 
-    @RequestMapping("/banner/save")
+    @PostMapping("/banner/save")
     public String save(BannerPO entity, RedirectAttributes redirectAttributes) {
         if (StringUtils.isEmpty(entity.getBannerType())) {
             redirectAttributes.addFlashAttribute("message", "轮播管理名称不能为空");
@@ -46,7 +47,7 @@ public class BannerController {
         return "redirect:/banner/admin";
     }
 
-    @RequestMapping("/banner/delete")
+    @PostMapping("/banner/delete")
     public String delete(@RequestParam("id") Integer id, RedirectAttributes redirectAttributes) {
         Boolean removed = bannerService.removeBannerById(id);
         redirectAttributes.addFlashAttribute("message", removed ? "删除成功!" : "删除失败!");
@@ -58,11 +59,16 @@ public class BannerController {
 
     @RequestMapping("/banner/update")
     public String update(Integer id, Model model) {
-        model.addAttribute("entity", bannerService.getBanner(id));
+        Object entity = bannerService.getBanner(id);
+        if (entity == null) {
+            model.addAttribute("message", "记录不存在或已被删除");
+            return "redirect:/banner/admin";
+        }
+        model.addAttribute("entity", entity);
         return "banner/update";
     }
 
-    @RequestMapping("/banner/alter")
+    @PostMapping("/banner/alter")
     public String alter(BannerPO entity, RedirectAttributes redirectAttributes) {
         if (entity.getBannerId() == null || StringUtils.isEmpty(entity.getBannerType())) {
             redirectAttributes.addFlashAttribute("message", "编号和名称不能为空");

@@ -1,5 +1,7 @@
 package com.study.myshop.service.impl;
 
+import com.study.myshop.exception.BusinessException;
+
 import com.study.myshop.po.BannerPO;
 import com.study.myshop.repository.BannerMapper;
 import com.study.myshop.service.IBannerService;
@@ -46,7 +48,10 @@ public class BannerServiceImpl implements IBannerService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putBannerByEntity(BannerPO entity) {
-        bannerMapper.updateBannerById(entity);
+        Boolean updated = bannerMapper.updateBannerById(entity);
+        if (updated == null || !updated) {
+            throw new BusinessException("UPDATE_FAILED", "修改失败，记录不存在或已被删除");
+        }
     }
 
     @Override

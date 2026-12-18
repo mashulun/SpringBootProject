@@ -1,5 +1,7 @@
 package com.study.myshop.service.impl;
 
+import com.study.myshop.exception.BusinessException;
+
 import com.study.myshop.po.SpuAttrKeyPO;
 import com.study.myshop.repository.SpuAttrKeyMapper;
 import com.study.myshop.service.ISpuAttrKeyService;
@@ -46,7 +48,10 @@ public class SpuAttrKeyServiceImpl implements ISpuAttrKeyService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putSpuAttrKeyByEntity(SpuAttrKeyPO entity) {
-        spuAttrKeyMapper.updateSpuAttrKeyById(entity);
+        Boolean updated = spuAttrKeyMapper.updateSpuAttrKeyById(entity);
+        if (updated == null || !updated) {
+            throw new BusinessException("UPDATE_FAILED", "修改失败，记录不存在或已被删除");
+        }
     }
 
     @Override

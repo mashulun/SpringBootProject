@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -34,7 +35,7 @@ public class WebsiteController {
         return "website/add";
     }
 
-    @RequestMapping("/website/save")
+    @PostMapping("/website/save")
     public String save(WebsitePO entity, RedirectAttributes redirectAttributes) {
         if (StringUtils.isEmpty(entity.getWebsiteName())) {
             redirectAttributes.addFlashAttribute("message", "站点信息名称不能为空");
@@ -46,7 +47,7 @@ public class WebsiteController {
         return "redirect:/website/admin";
     }
 
-    @RequestMapping("/website/delete")
+    @PostMapping("/website/delete")
     public String delete(@RequestParam("id") Integer id, RedirectAttributes redirectAttributes) {
         Boolean removed = websiteService.removeWebsiteById(id);
         redirectAttributes.addFlashAttribute("message", removed ? "删除成功!" : "删除失败!");
@@ -58,11 +59,16 @@ public class WebsiteController {
 
     @RequestMapping("/website/update")
     public String update(Integer id, Model model) {
-        model.addAttribute("entity", websiteService.getWebsite(id));
+        Object entity = websiteService.getWebsite(id);
+        if (entity == null) {
+            model.addAttribute("message", "记录不存在或已被删除");
+            return "redirect:/website/admin";
+        }
+        model.addAttribute("entity", entity);
         return "website/update";
     }
 
-    @RequestMapping("/website/alter")
+    @PostMapping("/website/alter")
     public String alter(WebsitePO entity, RedirectAttributes redirectAttributes) {
         if (entity.getWebsiteId() == null || StringUtils.isEmpty(entity.getWebsiteName())) {
             redirectAttributes.addFlashAttribute("message", "编号和名称不能为空");

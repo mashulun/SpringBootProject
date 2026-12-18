@@ -1,3 +1,14 @@
+/* CSRF token：表单由 Thymeleaf 自动注入，AJAX 写请求从这里读取 */
+function myshopAjaxHeaders(extra) {
+    var headers = $.extend({}, extra || {});
+    var token = $('meta[name="_csrf"]').attr('content');
+    var headerName = $('meta[name="_csrf_header"]').attr('content') || 'X-CSRF-TOKEN';
+    if (token) {
+        headers[headerName] = token;
+    }
+    return headers;
+}
+
 /*---LEFT BAR ACCORDION----*/
 $(function() {
     $('#nav-accordion').dcAccordion({
@@ -35,7 +46,7 @@ var Script = function () {
         function responsiveView() {
             var wSize = $(window).width();
             if (wSize <= 768) {
-                $('#container').addClass('sidebar-close');
+                $('#container').addClass('sidebar-closed');
                 $('#sidebar > ul').hide();
             }
 
@@ -71,7 +82,7 @@ var Script = function () {
     });
 
 // custom scrollbar
-    $("#sidebar").niceScroll({styler:"fb",cursorcolor:"#4ECDC4", cursorwidth: '3', cursorborderradius: '10px', background: '#404040', spacebarenabled:false, cursorborder: ''});
+    // 禁用 niceScroll：它会创建独立的滚动容器，导致主内容区分页与滚动位置异常
 
     // 主页面保留浏览器原生滚动条，避免每页 20 条时翻页按钮被挡在视口外
 
@@ -118,7 +129,7 @@ var Script = function () {
 
 }();
 
-/* 后台列表页的删除操作：异步调用接口，保持地址栏不变，成功后刷新当前列表 */
+/* 后台列表页的删除操作：以 POST + CSRF token 提交，避免用 GET 产生副作用 */
 $(function () {
     $(document).on('click', 'a[href*="/delete"]', function (event) {
         if (event.which > 1 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -126,12 +137,10 @@ $(function () {
         }
 
         var $link = $(this);
+        event.preventDefault();
         if ($link.attr('data-ajax-busy') === 'true') {
-            event.preventDefault();
             return;
         }
-
-        event.preventDefault();
         if (!window.confirm('确认删除该记录吗？')) {
             return;
         }
@@ -139,53 +148,106 @@ $(function () {
         $link.attr('data-ajax-busy', 'true');
         $.ajax({
             url: $link.attr('href'),
-            type: 'GET',
+            type: 'POST',
             cache: false,
-            headers: {'X-Requested-With': 'XMLHttpRequest'}
+            headers: myshopAjaxHeaders({'X-Requested-With': 'XMLHttpRequest'})
         }).done(function () {
             if (window.myshopReloadAdminPage) {
                 window.myshopReloadAdminPage();
             } else {
                 window.location.reload();
             }
-        }).fail(function () {
+        }).fail(function (jqXHR) {
+            if (jqXHR.status === 401) {
+                window.location.assign('/admin/login');
+                return;
+            }
+            if (jqXHR.status === 403) {
+                window.location.assign('/error/403');
+                return;
+            }
             window.alert('删除失败，请重试');
             $link.removeAttr('data-ajax-busy');
         });
     });
 });
 
-/* 后台列表页的检索与分页：局部更新，地址栏不变、不整页刷新 */
+/* 后台列表页的检索与分页：局部更新，同时维护地址栏、历史记录和滚动位置 */
 $(function () {
-    var loading = false;
+    var currentRequest = null;
+    var lastListUrl = window.location.href;
 
-    function loadAdminPage(url) {
-        if (loading) {
+    function syncUrl(url, pushState) {
+        lastListUrl = url;
+        if (!window.history) {
             return;
         }
-        loading = true;
-        $.ajax({
+        if (pushState && window.history.pushState) {
+            window.history.pushState({listUrl: url}, '', url);
+        } else if (window.history.replaceState) {
+            window.history.replaceState({listUrl: url}, '', url);
+        }
+    }
+
+    function loadAdminPage(url, options) {
+        options = options || {};
+        if (currentRequest) {
+            currentRequest.abort();
+        }
+        currentRequest = $.ajax({
             url: url,
             type: 'GET',
             cache: false,
             headers: {'X-Requested-With': 'XMLHttpRequest'}
-        }).done(function (html) {
-            var $newMain = $('<div>').html(html).find('#main-content').first();
-            if ($newMain.length) {
-                $('#main-content').replaceWith($newMain);
-            } else {
-                window.location.href = url;
+        }).done(function (html, textStatus, jqXHR) {
+            var finalUrl = (jqXHR && jqXHR.responseURL) ? jqXHR.responseURL : url;
+            if (finalUrl.indexOf('/admin/login') >= 0) {
+                window.location.assign('/admin/login');
+                return;
             }
-        }).fail(function () {
-            window.location.href = url;
+            var $newMain = $('<div>').html(html).find('#main-content').first();
+            if (!$newMain.length) {
+                window.location.assign(finalUrl);
+                return;
+            }
+            $('#main-content').replaceWith($newMain);
+            if (!options.fromPopState) {
+                syncUrl(finalUrl, options.pushState === true);
+            } else {
+                lastListUrl = finalUrl;
+            }
+            window.scrollTo(0, 0);
+        }).fail(function (jqXHR) {
+            if (jqXHR.status === 0) {
+                return;
+            }
+            if (jqXHR.status === 401) {
+                window.location.assign('/admin/login');
+                return;
+            }
+            if (jqXHR.status === 403) {
+                window.location.assign('/error/403');
+                return;
+            }
+            window.location.assign(url);
         }).always(function () {
-            loading = false;
+            currentRequest = null;
         });
     }
 
+    if (window.history && window.history.replaceState) {
+        window.history.replaceState({listUrl: lastListUrl}, '', lastListUrl);
+    }
+
     window.myshopReloadAdminPage = function () {
-        loadAdminPage(window.location.href);
+        loadAdminPage(lastListUrl);
     };
+
+    $(window).on('popstate', function (event) {
+        var state = event.originalEvent ? event.originalEvent.state : null;
+        var url = (state && state.listUrl) ? state.listUrl : window.location.href;
+        loadAdminPage(url, {fromPopState: true});
+    });
 
     $(document).on('submit', '#main-content form[method="get"]', function (event) {
         var $form = $(this);
@@ -194,7 +256,7 @@ $(function () {
             return;
         }
         event.preventDefault();
-        loadAdminPage(action + '?' + $form.serialize());
+        loadAdminPage(action + '?' + $form.serialize(), {pushState: true});
     });
 
     $(document).on('click', '#main-content a[href*="page="]', function (event) {
@@ -202,6 +264,6 @@ $(function () {
             return;
         }
         event.preventDefault();
-        loadAdminPage($(this).attr('href'));
+        loadAdminPage($(this).attr('href'), {pushState: true});
     });
 });

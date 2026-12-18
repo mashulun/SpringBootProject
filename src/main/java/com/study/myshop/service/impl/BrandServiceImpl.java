@@ -1,5 +1,7 @@
 package com.study.myshop.service.impl;
 
+import com.study.myshop.exception.BusinessException;
+
 import com.study.myshop.po.BrandPO;
 import com.study.myshop.repository.BrandMapper;
 import com.study.myshop.service.IBrandService;
@@ -46,7 +48,10 @@ public class BrandServiceImpl implements IBrandService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putBrandByEntity(BrandPO entity) {
-        brandMapper.updateBrandById(entity);
+        Boolean updated = brandMapper.updateBrandById(entity);
+        if (updated == null || !updated) {
+            throw new BusinessException("UPDATE_FAILED", "修改失败，记录不存在或已被删除");
+        }
     }
 
     @Override

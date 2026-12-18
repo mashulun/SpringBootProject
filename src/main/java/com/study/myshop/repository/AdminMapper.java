@@ -65,6 +65,13 @@ public interface AdminMapper {
     AdminVo selectAdminVo(@Param("adminId")Integer adminId);
 
     /***
+     * 查询密码哈希，仅用于原密码校验
+     * @param adminId 用户id
+     * @return BCrypt 哈希
+     */
+    String selectAdminPassById(@Param("adminId") Integer adminId);
+
+    /***
      *  更新用户信息
      * @param addAdminVo addAdminVo
      * @return boolean

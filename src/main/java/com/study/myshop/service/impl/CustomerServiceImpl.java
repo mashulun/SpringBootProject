@@ -1,5 +1,7 @@
 package com.study.myshop.service.impl;
 
+import com.study.myshop.exception.BusinessException;
+
 import com.study.myshop.po.CustomerPO;
 import com.study.myshop.repository.CustomerMapper;
 import com.study.myshop.service.ICustomerService;
@@ -85,7 +87,10 @@ public class CustomerServiceImpl implements ICustomerService {
             customerVo.setCustomerStatus(1);
         }
         Boolean updated = customerMapper.updateCustomerByVo(customerVo);
-        logger.info("修改客户结果: id={}, success={}", customerVo.getCustomerId(), updated);
+        if (updated == null || !updated) {
+            throw new BusinessException("UPDATE_FAILED", "修改失败，客户不存在或已被删除");
+        }
+        logger.info("修改客户成功: id={}", customerVo.getCustomerId());
     }
 
     /**

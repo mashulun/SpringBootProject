@@ -83,6 +83,10 @@
         select admin_id, admin_name, admin_nickname from admin where admin_id=#{adminId}
     </select>
 
+    <select id="selectAdminPassById" resultType="java.lang.String">
+        select admin_pass from admin where admin_id=#{adminId}
+    </select>
+
     <update id="updateAdminByAddAdminVo" parameterType="com.study.myshop.vo.AddAdminVo">
         UPDATE admin
         <set>

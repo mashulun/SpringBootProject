@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -34,7 +35,7 @@ public class OnlineServiceController {
         return "service/add";
     }
 
-    @RequestMapping("/service/save")
+    @PostMapping("/service/save")
     public String save(OnlineServicePO entity, RedirectAttributes redirectAttributes) {
         if (StringUtils.isEmpty(entity.getServiceName())) {
             redirectAttributes.addFlashAttribute("message", "在线客服名称不能为空");
@@ -46,7 +47,7 @@ public class OnlineServiceController {
         return "redirect:/service/admin";
     }
 
-    @RequestMapping("/service/delete")
+    @PostMapping("/service/delete")
     public String delete(@RequestParam("id") Integer id, RedirectAttributes redirectAttributes) {
         Boolean removed = onlineServiceService.removeOnlineServiceById(id);
         redirectAttributes.addFlashAttribute("message", removed ? "删除成功!" : "删除失败!");
@@ -58,11 +59,16 @@ public class OnlineServiceController {
 
     @RequestMapping("/service/update")
     public String update(Integer id, Model model) {
-        model.addAttribute("entity", onlineServiceService.getOnlineService(id));
+        Object entity = onlineServiceService.getOnlineService(id);
+        if (entity == null) {
+            model.addAttribute("message", "记录不存在或已被删除");
+            return "redirect:/service/admin";
+        }
+        model.addAttribute("entity", entity);
         return "service/update";
     }
 
-    @RequestMapping("/service/alter")
+    @PostMapping("/service/alter")
     public String alter(OnlineServicePO entity, RedirectAttributes redirectAttributes) {
         if (entity.getServiceId() == null || StringUtils.isEmpty(entity.getServiceName())) {
             redirectAttributes.addFlashAttribute("message", "编号和名称不能为空");

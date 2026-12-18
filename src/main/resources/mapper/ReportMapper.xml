@@ -10,6 +10,10 @@
                ifnull(sum(od.odtails_amount), 0) as saleAmount
         from order_details od
         join spu s on s.spu_id = od.odtails_spu_id
+        <where>
+            <if test="startDate != null and startDate != ''">od.createtime &gt;= CAST(#{startDate} AS DATE)</if>
+            <if test="endDate != null and endDate != ''">and od.createtime &lt;= CAST(#{endDate} AS DATE)</if>
+        </where>
         group by s.spu_id, s.spu_name
         order by saleAmount desc
         limit 100
@@ -23,6 +27,10 @@
         from order_details od
         join cate_spu cs on cs.spu_id = od.odtails_spu_id
         join category c on c.cate_id = cs.cate_id
+        <where>
+            <if test="startDate != null and startDate != ''">od.createtime &gt;= CAST(#{startDate} AS DATE)</if>
+            <if test="endDate != null and endDate != ''">and od.createtime &lt;= CAST(#{endDate} AS DATE)</if>
+        </where>
         group by c.cate_id, c.cate_name
         order by saleAmount desc
         limit 100
@@ -36,6 +44,10 @@
         from order_details od
         join spu s on s.spu_id = od.odtails_spu_id
         left join brand b on b.brand_id = s.spu_brand_id
+        <where>
+            <if test="startDate != null and startDate != ''">od.createtime &gt;= CAST(#{startDate} AS DATE)</if>
+            <if test="endDate != null and endDate != ''">and od.createtime &lt;= CAST(#{endDate} AS DATE)</if>
+        </where>
         group by b.brand_id, b.brand_name
         order by saleAmount desc
         limit 100

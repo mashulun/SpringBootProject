@@ -14,6 +14,20 @@
                     <div class="content-panel">
                         <h4><i class="fa fa-angle-right"></i><span th:text="${title}">报表</span></h4>
                         <hr>
+                        <form class="form-inline" method="get" action="" style="margin-bottom: 15px;">
+                            <div class="form-group" style="margin-right: 10px;">
+                                <label for="startDate">开始日期：</label>
+                                <input id="startDate" name="startDate" type="date" class="form-control"
+                                       th:value="${startDate}">
+                            </div>
+                            <div class="form-group" style="margin-right: 10px;">
+                                <label for="endDate">结束日期：</label>
+                                <input id="endDate" name="endDate" type="date" class="form-control"
+                                       th:value="${endDate}">
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="margin-right: 10px;">查询</button>
+                            <a href="" class="btn btn-default">重置</a>
+                        </form>
                         <table class="table table-hover">
                             <thead>
                             <tr><th>#</th><th>名称</th><th>订单数</th><th>销售数量</th><th>销售金额</th></tr>

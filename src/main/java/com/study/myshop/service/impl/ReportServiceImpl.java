@@ -16,17 +16,17 @@ public class ReportServiceImpl implements IReportService {
     private ReportMapper reportMapper;
 
     @Override
-    public List<ReportPO> getSpuReport() {
-        return reportMapper.selectSpuReport();
+    public List<ReportPO> getSpuReport(String startDate, String endDate) {
+        return reportMapper.selectSpuReport(startDate, endDate);
     }
 
     @Override
-    public List<ReportPO> getCategoryReport() {
-        return reportMapper.selectCategoryReport();
+    public List<ReportPO> getCategoryReport(String startDate, String endDate) {
+        return reportMapper.selectCategoryReport(startDate, endDate);
     }
 
     @Override
-    public List<ReportPO> getBrandReport() {
-        return reportMapper.selectBrandReport();
+    public List<ReportPO> getBrandReport(String startDate, String endDate) {
+        return reportMapper.selectBrandReport(startDate, endDate);
     }
 }

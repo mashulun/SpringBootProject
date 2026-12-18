@@ -89,7 +89,8 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
         // 配置 Security 过滤请求的例外
         // /druid/** 放行给 Druid StatViewServlet 自己的账号密码校验，
         // 避免和 Spring Security 形成双重登录；访问白名单由 application.properties 的 allow 控制。
-        web.ignoring().antMatchers("/admin/login","/error/**","/img/**","/css/**","/js/**","/favicon.ico","/assets/**","/druid/**")
+        // 登录页不能忽略：必须进入 Security 过滤器链才能生成 CSRF token
+        web.ignoring().antMatchers("/error/**","/img/**","/css/**","/js/**","/favicon.ico","/assets/**","/druid/**")
                 .antMatchers("/swagger-ui.html", "/swagger-resources/**", "/images/**", "/webjars/**", "/v2/api-docs", "/configuration/ui", "/configuration/security");
     }
 
@@ -130,8 +131,9 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 .logoutSuccessHandler( logOutSuccessHandler )
                 .permitAll()
                 .and()
-                .csrf()      // 跨域请求配置
-                .disable()  // 禁用
+                // 启用 CSRF 防护：所有表单与 AJAX 写操作必须携带 token
+                .csrf()
+                .and()
                 .exceptionHandling()
                 // 权限认证失败处理器
                 .accessDeniedHandler(permissionErrorHandle);

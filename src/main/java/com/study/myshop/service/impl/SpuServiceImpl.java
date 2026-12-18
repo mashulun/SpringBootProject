@@ -1,5 +1,7 @@
 package com.study.myshop.service.impl;
 
+import com.study.myshop.exception.BusinessException;
+
 import com.study.myshop.po.SkuPO;
 import com.study.myshop.po.SpuPO;
 import com.study.myshop.repository.SpuMapper;
@@ -86,9 +88,15 @@ public class SpuServiceImpl implements ISpuService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putSpuByVo(AddSpuVo spuVo) {
-        spuMapper.updateSpuById(spuVo);
+        Boolean updated = spuMapper.updateSpuById(spuVo);
+        if (updated == null || !updated) {
+            throw new BusinessException("UPDATE_FAILED", "修改失败，商品不存在或已被删除");
+        }
         if (spuVo.getSkuId() != null) {
-            spuMapper.updateSkuById(spuVo);
+            Boolean skuUpdated = spuMapper.updateSkuById(spuVo);
+            if (skuUpdated == null || !skuUpdated) {
+                throw new BusinessException("UPDATE_FAILED", "修改失败，SKU不存在或已被删除");
+            }
         } else {
             spuMapper.insertSku(spuVo);
         }

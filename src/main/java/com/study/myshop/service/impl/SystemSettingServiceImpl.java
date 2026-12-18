@@ -1,5 +1,7 @@
 package com.study.myshop.service.impl;
 
+import com.study.myshop.exception.BusinessException;
+
 import com.study.myshop.po.SystemSettingPO;
 import com.study.myshop.repository.SystemSettingMapper;
 import com.study.myshop.service.ISystemSettingService;
@@ -46,7 +48,10 @@ public class SystemSettingServiceImpl implements ISystemSettingService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putSystemSettingByEntity(SystemSettingPO entity) {
-        systemSettingMapper.updateSystemSettingById(entity);
+        Boolean updated = systemSettingMapper.updateSystemSettingById(entity);
+        if (updated == null || !updated) {
+            throw new BusinessException("UPDATE_FAILED", "修改失败，记录不存在或已被删除");
+        }
     }
 
     @Override

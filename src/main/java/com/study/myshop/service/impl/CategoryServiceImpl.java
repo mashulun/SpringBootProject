@@ -1,5 +1,7 @@
 package com.study.myshop.service.impl;
 
+import com.study.myshop.exception.BusinessException;
+
 import com.study.myshop.po.CategoryPO;
 import com.study.myshop.repository.CategoryMapper;
 import com.study.myshop.service.ICategoryService;
@@ -46,7 +48,10 @@ public class CategoryServiceImpl implements ICategoryService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putCategoryByEntity(CategoryPO entity) {
-        categoryMapper.updateCategoryById(entity);
+        Boolean updated = categoryMapper.updateCategoryById(entity);
+        if (updated == null || !updated) {
+            throw new BusinessException("UPDATE_FAILED", "修改失败，记录不存在或已被删除");
+        }
     }
 
     @Override

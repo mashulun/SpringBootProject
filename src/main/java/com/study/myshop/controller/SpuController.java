@@ -11,6 +11,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -40,7 +41,7 @@ public class SpuController {
         return "spu/add";
     }
 
-    @RequestMapping("/spu/save")
+    @PostMapping("/spu/save")
     public String save(AddSpuVo spuVo, RedirectAttributes redirectAttributes) {
         if (StringUtils.isEmpty(spuVo.getSpuName())) {
             redirectAttributes.addFlashAttribute("message", "商品名称不能为空");
@@ -52,7 +53,7 @@ public class SpuController {
         return "redirect:/spu/admin";
     }
 
-    @RequestMapping("/spu/delete")
+    @PostMapping("/spu/delete")
     public String delete(@RequestParam("id") Long id, RedirectAttributes redirectAttributes) {
         Boolean removed = spuService.removeSpuById(id);
         redirectAttributes.addFlashAttribute("message", removed ? "删除成功!" : "删除失败!");
@@ -64,12 +65,17 @@ public class SpuController {
 
     @RequestMapping("/spu/update")
     public String update(@RequestParam("id") Long id, Model model) {
-        model.addAttribute("spu", spuService.getSpu(id));
+        Object entity = spuService.getSpu(id);
+        if (entity == null) {
+            model.addAttribute("message", "记录不存在或已被删除");
+            return "redirect:/spu/admin";
+        }
+        model.addAttribute("spu", entity);
         model.addAttribute("brandList", brandMapper.selectAllBrands());
         return "spu/update";
     }
 
-    @RequestMapping("/spu/alter")
+    @PostMapping("/spu/alter")
     public String alter(AddSpuVo spuVo, RedirectAttributes redirectAttributes) {
         if (spuVo.getSpuId() == null || StringUtils.isEmpty(spuVo.getSpuName())) {
             redirectAttributes.addFlashAttribute("message", "商品编号和名称不能为空");

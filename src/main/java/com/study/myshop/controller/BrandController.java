@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -34,7 +35,7 @@ public class BrandController {
         return "brand/add";
     }
 
-    @RequestMapping("/brand/save")
+    @PostMapping("/brand/save")
     public String save(BrandPO entity, RedirectAttributes redirectAttributes) {
         if (StringUtils.isEmpty(entity.getBrandName())) {
             redirectAttributes.addFlashAttribute("message", "品牌管理名称不能为空");
@@ -46,7 +47,7 @@ public class BrandController {
         return "redirect:/brand/admin";
     }
 
-    @RequestMapping("/brand/delete")
+    @PostMapping("/brand/delete")
     public String delete(@RequestParam("id") Integer id, RedirectAttributes redirectAttributes) {
         Boolean removed = brandService.removeBrandById(id);
         redirectAttributes.addFlashAttribute("message", removed ? "删除成功!" : "删除失败!");
@@ -58,11 +59,16 @@ public class BrandController {
 
     @RequestMapping("/brand/update")
     public String update(Integer id, Model model) {
-        model.addAttribute("entity", brandService.getBrand(id));
+        Object entity = brandService.getBrand(id);
+        if (entity == null) {
+            model.addAttribute("message", "记录不存在或已被删除");
+            return "redirect:/brand/admin";
+        }
+        model.addAttribute("entity", entity);
         return "brand/update";
     }
 
-    @RequestMapping("/brand/alter")
+    @PostMapping("/brand/alter")
     public String alter(BrandPO entity, RedirectAttributes redirectAttributes) {
         if (entity.getBrandId() == null || StringUtils.isEmpty(entity.getBrandName())) {
             redirectAttributes.addFlashAttribute("message", "编号和名称不能为空");

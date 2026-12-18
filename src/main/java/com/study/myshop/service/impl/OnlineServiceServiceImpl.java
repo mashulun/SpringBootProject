@@ -1,5 +1,7 @@
 package com.study.myshop.service.impl;
 
+import com.study.myshop.exception.BusinessException;
+
 import com.study.myshop.po.OnlineServicePO;
 import com.study.myshop.repository.OnlineServiceMapper;
 import com.study.myshop.service.IOnlineServiceService;
@@ -46,7 +48,10 @@ public class OnlineServiceServiceImpl implements IOnlineServiceService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void putOnlineServiceByEntity(OnlineServicePO entity) {
-        onlineServiceMapper.updateOnlineServiceById(entity);
+        Boolean updated = onlineServiceMapper.updateOnlineServiceById(entity);
+        if (updated == null || !updated) {
+            throw new BusinessException("UPDATE_FAILED", "修改失败，记录不存在或已被删除");
+        }
     }
 
     @Override
